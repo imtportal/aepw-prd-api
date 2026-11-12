@@ -12,7 +12,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Graph.Communications.OnlineMeetings.GetAllRecordingsmeetingOrganizerUserIdMeetingOrganizerUserIdWithStartDateTimeWithEndDateTime;
 using Microsoft.Graph.Models;
- using System;
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Text.Json;
@@ -123,7 +123,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                         UpdatedBy = (int?)((reader["UpdatedBy"] == DBNull.Value) ? null : reader["UpdatedBy"]),
                         UpdatedOnUTC = (DateTime?)((reader["UpdatedBy"] == DBNull.Value) ? null : reader["UpdatedBy"]),
 
-                        IsCurrent = (bool) reader["IsCurrent"]
+                        IsCurrent = (bool)reader["IsCurrent"]
                     }
                 );
             }
@@ -458,6 +458,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                             AllowAction = row.Field<bool>("AllowAction"),
                             AllowRejection = row.Field<bool?>("AllowRejection") == true ? true : false,
                             AllowRecall = row.Field<bool?>("AllowRecall") == true ? true : false,
+                            AllowRecallAfterClosed = row.Field<bool>("AllowRecallAfterClosed") == true ? true : false,
                             //AllowRestatement = row.Field<bool?>("AllowRestatement") == true ? true : false,
 
                             Evidences = evidencesForReviewMetric
@@ -1173,7 +1174,8 @@ namespace AEPW.Infrastructure.Repositories.Review
 
                         }
 
-                        catch(Exception e) {
+                        catch (Exception e)
+                        {
                             result.Add(
                               new NewReviewsDto()
                               {
@@ -1246,12 +1248,12 @@ namespace AEPW.Infrastructure.Repositories.Review
 
 
                 Dictionary<string, L1MetricCodeEvidenceTypeCodeDto> l1MetricCodeEvidenceTypeCodes = new Dictionary<string, L1MetricCodeEvidenceTypeCodeDto>();
-                
+
                 foreach (DataRow row in rows)
                 {
-                    string metricCode=  row.Field<string>("MetricCode");
-                    string parentMetricCode =  row.Field<string>("ParentMetricCode");
-                    string evidenceTypeCode =  row.Field<string>("EvidenceTypeCode");
+                    string metricCode = row.Field<string>("MetricCode");
+                    string parentMetricCode = row.Field<string>("ParentMetricCode");
+                    string evidenceTypeCode = row.Field<string>("EvidenceTypeCode");
 
                     L1MetricCodeEvidenceTypeCodeDto obj = new L1MetricCodeEvidenceTypeCodeDto() { MetricCode = metricCode, ParentMetricCode = parentMetricCode, EvidenceTypeCodes = new List<string>() };
 
@@ -1318,7 +1320,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                         string parentMetricCode = row.Field<string>("MetricCode");
                         if (!L1MetricCodes.ContainsKey(parentMetricCode))
                         {
-                            L1MetricCodes.Add(parentMetricCode, new SharepointHierarchyFolderCreationL1TopTopic() { ParentMetricCode = parentMetricCode, CategoryCode = row.Field<string> ("CategoryCode") });
+                            L1MetricCodes.Add(parentMetricCode, new SharepointHierarchyFolderCreationL1TopTopic() { ParentMetricCode = parentMetricCode, CategoryCode = row.Field<string>("CategoryCode") });
                         }
                     }
                     else
@@ -1328,10 +1330,12 @@ namespace AEPW.Infrastructure.Repositories.Review
                         L1MetricCodeEvidenceTypeCodeDto l1MetricCode = new L1MetricCodeEvidenceTypeCodeDto()
                         {
                             MetricCode = row.Field<string>("MetricCode")
-                            , ParentMetricCode = row.Field<string>("ParentMetricCode") ?? ""
-                            , EvidenceTypeCodes = l1MetricCodeEvidenceTypeCodes[metricCode]?.EvidenceTypeCodes ?? l1MetricCodeEvidenceTypeCodes[parentMetricCode]?.EvidenceTypeCodes ?? new List<string>()
+                            ,
+                            ParentMetricCode = row.Field<string>("ParentMetricCode") ?? ""
+                            ,
+                            EvidenceTypeCodes = l1MetricCodeEvidenceTypeCodes[metricCode]?.EvidenceTypeCodes ?? l1MetricCodeEvidenceTypeCodes[parentMetricCode]?.EvidenceTypeCodes ?? new List<string>()
                         };
-                        
+
                         List<L1MetricCodeEvidenceTypeCodeDto> l1MetricCodesList = new List<L1MetricCodeEvidenceTypeCodeDto>();
 
                         if (L1MetricCodes.ContainsKey(parentMetricCode))
@@ -1393,7 +1397,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                 Quarter = quarter
                 ,
                 Topics = topics
-                , 
+                ,
                 Title = title
                 ,
                 L1MetricCodes = L1MetricCodes
@@ -1566,7 +1570,7 @@ namespace AEPW.Infrastructure.Repositories.Review
             });
 
             return result;
-        } 
+        }
 
         public async Task<List<ApiResponse<long>>> SaveReviewMetricEvidences(long? reviewId, long? userId, List<ReviewMetricEvidencesJsonDto> reviewMetricEvidencesJsonInput)
         {
@@ -1698,14 +1702,14 @@ namespace AEPW.Infrastructure.Repositories.Review
                         DataRowCollection deleteItemIdRows = ds.Tables[1].Rows;
                         //const string /*deletedItemIdKeyword*/ = "deleteFromSharepoint";
 
-                        foreach(DataRow deleteItemIdRow in deleteItemIdRows)
+                        foreach (DataRow deleteItemIdRow in deleteItemIdRows)
                         {
                             result.Add(
                                 new ApiResponse<string>()
                                 {
                                     Data = deleteItemIdRow.Field<string>("ItemId"),
                                     Message = deletedItemIdKeyword
-                                }    
+                                }
                             );
                         }
                     }
@@ -1904,12 +1908,12 @@ namespace AEPW.Infrastructure.Repositories.Review
                                 new ReviewPromotionNextStageDetailsDto()
                                 {
                                     ReviewId = row.Field<long>("ReviewId"),
-                                    PrevStageCode = row.Field<int?>("PrevStageCode"),
-                                    PrevStageName = row.Field<string?>("PrevStageName"),
-                                    CurrentStageCode = row.Field<int?>("CurrentReviewHeaderStageCode"),
-                                    NextStageCode = row.Field<int?>("ToBePromotedToStageCode"),
+                                    //PrevStageCode = row.Field<int?>("PrevStageCode"),
+                                    //PrevStageName = row.Field<string?>("PrevStageName"),
+                                    //CurrentStageCode = row.Field<int?>("CurrentReviewHeaderStageCode"),
+                                    //NextStageCode = row.Field<int?>("ToBePromotedToStageCode"),
                                     NextStageName = row.Field<string?>("NextStageName"),
-                                    PromotionEligible = row.Field<bool>("PromotionEligible"),
+                                    //PromotionEligible = row.Field<bool>("PromotionEligible"),
                                 }
                             );
                         }
@@ -2242,6 +2246,76 @@ namespace AEPW.Infrastructure.Repositories.Review
             return (disablePreview, enablePreview);
         }
 
+        public async Task<IReadOnlyList<ReviewStageDisableNotificationDto>> DisableReviewStageAsync(
+            string stageCodesJson,
+            long userId,
+            bool debug = false,
+            CancellationToken cancellationToken = default)
+        {
+            var notifications = new List<ReviewStageDisableNotificationDto>();
+
+            await using var connection =
+                await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.DisableReviewStage,
+                connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            command.Parameters.Add("@StageCodesJson", SqlDbType.NVarChar, -1).Value = stageCodesJson;
+            command.Parameters.Add("@UserId", SqlDbType.BigInt).Value = userId;
+            command.Parameters.Add("@Debug", SqlDbType.Bit).Value = debug;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+            // The SP can emit other result sets (nested promotion SP output, operation summary, debug
+            // snapshots), so the notification set is identified by its columns, not by position.
+            do
+            {
+                if (!IsStageDisableNotificationResultSet(reader))
+                {
+                    continue;
+                }
+
+                int reviewIdOrdinal = reader.GetOrdinal("ReviewId");
+                int metricCodeOrdinal = reader.GetOrdinal("MetricCode");
+                int stageCodeOrdinal = reader.GetOrdinal("StageCode");
+                int decisionOrdinal = reader.GetOrdinal("Decision");
+
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    notifications.Add(new ReviewStageDisableNotificationDto
+                    {
+                        ReviewId = Convert.ToInt64(reader.GetValue(reviewIdOrdinal)),
+                        MetricCode = reader.GetString(metricCodeOrdinal),
+                        StageCode = Convert.ToInt32(reader.GetValue(stageCodeOrdinal)),
+                        Decision = reader.GetString(decisionOrdinal)
+                    });
+                }
+            }
+            while (await reader.NextResultAsync(cancellationToken));
+
+            return notifications;
+        }
+
+        private static bool IsStageDisableNotificationResultSet(SqlDataReader reader)
+        {
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                columns.Add(reader.GetName(i));
+            }
+
+            return columns.Count == 4
+                && columns.Contains("ReviewId")
+                && columns.Contains("MetricCode")
+                && columns.Contains("StageCode")
+                && columns.Contains("Decision");
+        }
+
         private static ReviewApprovalChangeRepositoryRowDto ReadApprovalChangeRow(
             SqlDataReader reader,
             bool hasStatusId)
@@ -2510,7 +2584,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                 {
                     command.Parameters.AddWithValue("@quarter", int.Parse(quarter));
                 }
-                catch(Exception e)
+                catch (Exception e)
                 {
 
                 }
@@ -2696,7 +2770,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                     {
                         try
                         {
-                            
+
                             result.Add(
                                   new ApiResponse<long>()
                                   {
@@ -2706,9 +2780,9 @@ namespace AEPW.Infrastructure.Repositories.Review
                                       Message = row.Field<string>("Message")
 
                                   }
-                            );                            
+                            );
                         }
-                        catch(Exception ex)
+                        catch (Exception ex)
                         {
                             result.Add(
                                   new ApiResponse<long>()
@@ -2801,8 +2875,8 @@ namespace AEPW.Infrastructure.Repositories.Review
 
                     foreach (DataRow row in rows)
                     {
-                        result.Add(new ApiResponse<long?>() 
-                        { 
+                        result.Add(new ApiResponse<long?>()
+                        {
                             Data = row.Field<long?>("Data"),
                             Message = row.Field<string>("Message")
                         });
@@ -2810,7 +2884,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                 }
 
 
-                });
+            });
 
             return result;
         }
@@ -2879,7 +2953,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                 System.Data.CommandType.StoredProcedure;
 
             string reviewIds = String.Join(",", reviewIdsInput);
-            command.Parameters.AddWithValue("@ReviewIds", reviewIds);  
+            command.Parameters.AddWithValue("@ReviewIds", reviewIds);
 
             //command.Parameters.AddWithValue("quarter", quarter);
 
@@ -2912,6 +2986,52 @@ namespace AEPW.Infrastructure.Repositories.Review
             return result;
         }
 
+        public async Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId)
+        {
+            List<ZeroRawValueBaselineCheckDTO> result = new List<ZeroRawValueBaselineCheckDTO>();
+             await using var connection =
+                await _sqlConnectionFactory
+                    .CreateOpenConnectionAsync();
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.CheckZeroRawValueBaseline,
+                connection);
+
+            command.CommandType =
+                System.Data.CommandType.StoredProcedure;
+
+            command.Parameters.AddWithValue("@ReviewId", reviewId);
+
+            //command.Parameters.AddWithValue("quarter", quarter);
+
+            DataSet ds = new DataSet();
+            await Task.Run(() =>
+            {
+                using var adapter = new SqlDataAdapter(command);
+                adapter.Fill(ds);
+                if (ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+                {
+                    DataRowCollection rows = ds.Tables[0].Rows;
+
+                    foreach (DataRow row in rows)
+                    {
+                        result.Add(new ZeroRawValueBaselineCheckDTO()
+                        {
+                            MetricId = row.Field<long>("MetricId"),
+                            MetricCode = row.Field<string>("MetricCode"),
+                            RawValue = row.Field<decimal?>("RawValue") == null ? 0 : row.Field<decimal?>("RawValue"),
+                            BaselinePct = row.Field<decimal?>("BaselinePct") == null ? 0 : row.Field<decimal?>("BaselinePct"),
+                            PromptMessage = row.Field<string?>("PromptMessage") ?? String.Empty,
+                        });                    
+                    }
+                }
+
+            });
+
+            return result;
+        }
+
+
         public async Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId)
         {
             var result = new List<Dictionary<string, object?>>();
@@ -2941,6 +3061,75 @@ namespace AEPW.Infrastructure.Repositories.Review
                     row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
                 }
                 result.Add(row);
+            }
+
+            return result;
+        }
+
+        public async Task<IReadOnlyList<ReviewEvidenceStatusDto>> GetReviewEvidenceStatusesAsync(
+            long reviewId,
+            long userId,
+            CancellationToken cancellationToken = default)
+        {
+            var result = new List<ReviewEvidenceStatusDto>();
+
+            await using var connection =
+                await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.GetReviewEvidences,
+                connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            command.Parameters.Add("@ReviewId", SqlDbType.BigInt).Value = reviewId;
+            command.Parameters.Add("@UserId", SqlDbType.BigInt).Value = userId;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < reader.FieldCount; i++)
+            {
+                columns.Add(reader.GetName(i));
+            }
+
+            // The procedure's CATCH block returns (Data, Message) instead of throwing.
+            if (!columns.Contains("EvidenceId"))
+            {
+                var message = columns.Contains("Message")
+                                && await reader.ReadAsync(cancellationToken)
+                                && !reader.IsDBNull(reader.GetOrdinal("Message"))
+                    ? reader.GetString(reader.GetOrdinal("Message"))
+                    : "Unable to retrieve review evidences.";
+
+                throw new InvalidOperationException(message);
+            }
+
+            var evidenceIdOrdinal = reader.GetOrdinal("EvidenceId");
+            var statusOrdinal = reader.GetOrdinal("Status");
+            var displayValueOrdinal = reader.GetOrdinal("StatusDisplayValue");
+            var badgeColorOrdinal = reader.GetOrdinal("StatusBadgeColor");
+            var textColorOrdinal = reader.GetOrdinal("StatusTextColor");
+            var evidenceTypeCode = reader.GetOrdinal("EvidenceTypeCode");
+            var evidenceTypeDescription = reader.GetOrdinal("EvidenceTypeDescription");
+            var contribution = reader.GetOrdinal("Contribution");
+            var evidencedValue = reader.GetOrdinal("EvidencedValue");
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                result.Add(new ReviewEvidenceStatusDto
+                {
+                    EvidenceId = Convert.ToInt64(reader.GetValue(evidenceIdOrdinal)), 
+                    EvidenceTypeCode = reader.IsDBNull(evidenceTypeCode) ? null : reader.GetString(evidenceTypeCode),
+                    EvidenceTypeDescription = reader.IsDBNull(evidenceTypeDescription) ? null : reader.GetString(evidenceTypeDescription),
+
+                    Contribution = reader.IsDBNull(contribution) ? 0m : reader.GetDecimal(contribution),
+                    EvidencedValue = reader.IsDBNull(evidencedValue) ? null : Convert.ToString(reader.GetValue(evidencedValue)),
+                    Status = reader.IsDBNull(statusOrdinal) ? null : Convert.ToInt32(reader.GetValue(statusOrdinal)),
+                    StatusDisplayValue = reader.IsDBNull(displayValueOrdinal) ? string.Empty : reader.GetString(displayValueOrdinal),
+                    StatusBadgeColor = reader.IsDBNull(badgeColorOrdinal) ? string.Empty : reader.GetString(badgeColorOrdinal),
+                    StatusTextColor = reader.IsDBNull(textColorOrdinal) ? string.Empty : reader.GetString(textColorOrdinal)
+                });
             }
 
             return result;

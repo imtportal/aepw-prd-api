@@ -26,119 +26,94 @@ namespace AEPW.Infrastructure.Repositories.Report
 
 
     // SUMMARY
+
     public async Task<DataSet> GetSummaryReportAsync(
- SummaryReportRequestDto request, CancellationToken cancellationToken)
+        SummaryReportRequestDto request,
+        CancellationToken cancellationToken)
     {
       await using var connection =
-         await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken); // Canclellation token
+          await _sqlConnectionFactory.CreateOpenConnectionAsync(
+              cancellationToken);
 
       await using var command = new SqlCommand(
-        StoredProcedures.Reports.GetSummarySinceInceptionReport,
-        connection);
-
-      command.CommandType = CommandType.StoredProcedure;
-
-
-      //command.Parameters.Add(
-      //    "@ProjectPIN",
-      //    SqlDbType.NVarChar,
-      //    -1
-      //).Value = JsonSerializer.Serialize(
-      //    request.ProjectPIN ?? []);
+          StoredProcedures.Reports.GetSummarySinceInceptionReport,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
 
       command.Parameters.Add(
-       "@L1MetricIds",
-       SqlDbType.NVarChar,
-       -1
-   ).Value = JsonSerializer.Serialize(
-       request.L1MetricIds ?? []);
+          "@L1MetricIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          JsonSerializer.Serialize(request.L1MetricIds ?? []);
 
       command.Parameters.Add(
           "@ProjectNameIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.ProjectNameIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.ProjectNameIds ?? []);
 
       command.Parameters.Add(
           "@CpmIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.CpmIds ?? []);
-
-      //command.Parameters.Add(
-      //    "@FundingRecipientIds",
-      //    SqlDbType.NVarChar,
-      //    -1
-      //).Value = JsonSerializer.Serialize(
-      //    request.FundingRecipientIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.CpmIds ?? []);
 
       command.Parameters.Add(
           "@ProgramIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.ProgramIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.ProgramIds ?? []);
 
       command.Parameters.Add(
           "@CountryCityIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.CountryCityIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.CountryCityIds ?? []);
 
       command.Parameters.Add(
           "@ProjectStatusIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.ProjectStatusIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.ProjectStatusIds ?? []);
 
       command.Parameters.Add(
           "@ProjectCategoryIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.ProjectCategoryIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.ProjectCategoryIds ?? []);
 
       command.Parameters.Add(
           "@SourceTypeIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.SourceTypeIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.SourceTypeIds ?? []);
 
       command.Parameters.Add(
           "@RecordStatusIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value = JsonSerializer.Serialize(
-          request.RecordStatusIds ?? []);
+          -1).Value =
+          JsonSerializer.Serialize(request.RecordStatusIds ?? []);
 
       command.Parameters.Add(
-        "@UserId",
-        SqlDbType.NVarChar,
-        100
-    ).Value = request.UserId;
+          "@UserId",
+          SqlDbType.NVarChar,
+          100).Value =
+          (object?)request.UserId ?? DBNull.Value;
 
-
-      //await connection.OpenAsync();
-
-      var dataSet = new DataSet();
-
-      using var adapter = new SqlDataAdapter(command);
-
-      adapter.Fill(dataSet);
-
-      return dataSet;
+      return await ExecuteDataSetAsync(
+          command,
+          cancellationToken);
     }
+
 
     // Review Metric 
 
+
     public async Task<DataSet> GetReviewMetricTrackerReportAsync(
-    ReviewMetricTrackerFiltersDto request,
-    CancellationToken cancellationToken)
+        ReviewMetricTrackerFiltersDto request,
+        CancellationToken cancellationToken)
     {
       await using var connection =
           await _sqlConnectionFactory.CreateOpenConnectionAsync(
@@ -146,562 +121,448 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       await using var command = new SqlCommand(
           StoredProcedures.Reports.GetReviewMetricTrackerReport,
-          connection);
-
-      command.CommandType = CommandType.StoredProcedure;
-
-      command.Parameters.Add("@ReviewPeriodCodes", SqlDbType.NVarChar, -1).Value =
-          request.ReviewPeriodCodes.Any()
-              ? JsonSerializer.Serialize(request.ReviewPeriodCodes)
-              : DBNull.Value;
-
-      command.Parameters.Add("@TopicIds", SqlDbType.NVarChar, -1).Value =
-          request.TopicIds.Any()
-              ? JsonSerializer.Serialize(request.TopicIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@TopLevelMetricIds", SqlDbType.NVarChar, -1).Value =
-          request.TopLevelMetricIds.Any()
-              ? JsonSerializer.Serialize(request.TopLevelMetricIds)
-              : DBNull.Value;
-
-      //command.Parameters.Add("@L1MetricIds", SqlDbType.NVarChar, -1).Value =
-      //    request.L1MetricIds.Any()
-      //        ? JsonSerializer.Serialize(request.L1MetricIds)
-      //        : DBNull.Value;
-
-      command.Parameters.Add("@ProjectIds", SqlDbType.NVarChar, -1).Value =
-          request.ProjectIds.Any()
-              ? JsonSerializer.Serialize(request.ProjectIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@ProjectNameIds", SqlDbType.NVarChar, -1).Value =
-          request.ProjectNameIds.Any()
-              ? JsonSerializer.Serialize(request.ProjectNameIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@CpmIds", SqlDbType.NVarChar, -1).Value =
-          request.CpmIds.Any()
-              ? JsonSerializer.Serialize(request.CpmIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@ProgramLeaderIds", SqlDbType.NVarChar, -1).Value =
-          request.ProgramLeaderIds.Any()
-              ? JsonSerializer.Serialize(request.ProgramLeaderIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@GlobalExecutionLeaderIds", SqlDbType.NVarChar, -1).Value =
-          request.GlobalExecutionLeaderIds.Any()
-              ? JsonSerializer.Serialize(request.GlobalExecutionLeaderIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@FundingRecipientIds", SqlDbType.NVarChar, -1).Value =
-          request.FundingRecipientIds.Any()
-              ? JsonSerializer.Serialize(request.FundingRecipientIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@ProgramIds", SqlDbType.NVarChar, -1).Value =
-          request.ProgramIds.Any()
-              ? JsonSerializer.Serialize(request.ProgramIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@CountryCityIds", SqlDbType.NVarChar, -1).Value =
-          request.CountryCityIds.Any()
-              ? JsonSerializer.Serialize(request.CountryCityIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@ProjectStatusIds", SqlDbType.NVarChar, -1).Value =
-          request.ProjectStatusIds.Any()
-              ? JsonSerializer.Serialize(request.ProjectStatusIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@ProjectCategoryIds", SqlDbType.NVarChar, -1).Value =
-       request.ProjectCategoryIds.Any()
-           ? JsonSerializer.Serialize(request.ProjectCategoryIds)
-           : DBNull.Value;
-
-
-      command.Parameters.Add("@RecordStatusIds", SqlDbType.NVarChar, -1).Value =
-          request.RecordStatusIds.Any()
-              ? JsonSerializer.Serialize(request.RecordStatusIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@SourceTypeIds", SqlDbType.NVarChar, -1).Value =
-          request.SourceTypeIds.Any()
-              ? JsonSerializer.Serialize(request.SourceTypeIds)
-              : DBNull.Value;
-
-      command.Parameters.Add("@StartDate", SqlDbType.Date).Value =
-          request.StartDate.HasValue
-              ? request.StartDate.Value.Date
-              : DBNull.Value;
-
-        command.Parameters.Add("@EndDate", SqlDbType.Date).Value =
-            request.EndDate.HasValue
-                ? request.EndDate.Value.Date
-                : DBNull.Value;
-
-          command.Parameters.Add(
-            "@UserId",
-            SqlDbType.NVarChar,
-            100
-        ).Value = request.UserId;
-
-      var dataSet = new DataSet();
-
-      using var adapter = new SqlDataAdapter(command);
-
-      adapter.Fill(dataSet);
-
-      return dataSet;
-    }
-
-    // Project Report CPM
-    public async Task<DataSet> GetProjectReportCpmReportAsync(
-    ProjectReportCpmFiltersDto request , CancellationToken cancellationToken)
-    {
-      await using var connection =
-          await _sqlConnectionFactory
-              .CreateOpenConnectionAsync(cancellationToken);
-
-      await using var command =
-          new SqlCommand(
-              StoredProcedures.Reports.GetProjectReportCPM,
-              connection);
-
-      command.CommandType =
-          CommandType.StoredProcedure;
-
-      // ---------------------------------------------------------
-      // Filter JSON
-      // ---------------------------------------------------------
-
-      var filterJson =
-          JsonSerializer.Serialize(
-              request,
-              new JsonSerializerOptions
-              {
-                PropertyNamingPolicy =
-                      JsonNamingPolicy.CamelCase
-              });
-
-      command.Parameters.Add(
-          "@FilterJson",
-          SqlDbType.NVarChar,
-          -1).Value = filterJson;
-
-
-      // ---------------------------------------------------------
-      // Execute SP
-      // ---------------------------------------------------------
-
-      //await using var reader =
-      //    await command.ExecuteReaderAsync();
-
-      var dataSet = new DataSet();
-
-      using var adapter = new SqlDataAdapter(command);
-
-      adapter.Fill(dataSet);
-
-      return dataSet;
-  
-    }
-
-
-
-    // PER TOP-LEVEL METRIC
-    public async Task<DataSet> GetPerTopLevelMetricReportAsync(
-  PerTopLevelMetricRequestDto request, CancellationToken cancellationToken)
-    {
-      await using var connection =
-          await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-      await using var command = new SqlCommand(
-          StoredProcedures.Reports.GetPerTopLevelMetric,
-          connection);
-
-      command.CommandType = CommandType.StoredProcedure;
-
-      var filterJson = JsonSerializer.Serialize(
-          request,
-          new JsonSerializerOptions
-          {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-          });
-
-      command.Parameters.Add(
-          "@FilterJson",
-          SqlDbType.NVarChar,
-          -1).Value = filterJson;
-
-      // ---------------------------------------------------------
-      // Execute
-      // ---------------------------------------------------------
-
-      var dataSet = new DataSet();
-
-      using var adapter = new SqlDataAdapter(command);
-
-      adapter.Fill(dataSet);
-
-      return dataSet;
-    }
-    //For project only
-
-
-    public async Task<DataSet> GetProjectsOnlyReportAsync(
-    ProjectsOnlyRequestDto request ,CancellationToken cancellationToken)
-    {
-      await using var connection =
-          await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-      await using var command = new SqlCommand(
-          StoredProcedures.Reports.GetProjectsOnlyReport,
-          connection);
-
-      command.CommandType = CommandType.StoredProcedure;
-
-      // ---------------------------------------------------------
-      // Filters
-      // ---------------------------------------------------------
-
-      command.Parameters.Add(
-          "@ReviewPeriodCodes",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.ReviewPeriodCodes.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.ReviewPeriodCodes)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@ProjectIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.ProjectIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.ProjectIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@CpmIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.CpmIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.CpmIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@ProgramLeaderIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.ProgramLeaderIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.ProgramLeaderIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@GlobalExecutionLeaderIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.GlobalExecutionLeaderIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.GlobalExecutionLeaderIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@FundingRecipientIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.FundingRecipientIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.FundingRecipientIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@ProgramIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.ProgramIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.ProgramIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@CountryCityIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.CountryCityIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.CountryCityIds)
-              : DBNull.Value;
-
-
-      command.Parameters.Add(
-          "@ProjectStatusIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.ProjectStatusIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.ProjectStatusIds)
-              : DBNull.Value;
-
-      command.Parameters.Add(
-        "@ProjectCategoryIds",
-        SqlDbType.NVarChar,
-        -1).Value =
-        request.Filters.ProjectCategoryIds.Any()
-            ? JsonSerializer.Serialize(
-                request.Filters.ProjectCategoryIds)
-            : DBNull.Value;
-
-
-
-      command.Parameters.Add(
-          "@RecordStatusIds",
-          SqlDbType.NVarChar,
-          -1).Value =
-          request.Filters.RecordStatusIds.Any()
-              ? JsonSerializer.Serialize(
-                  request.Filters.RecordStatusIds)
-              : DBNull.Value;
-
-      command.Parameters.Add(
-          "@UserId",
-          SqlDbType.NVarChar,
-          100).Value =
-          string.IsNullOrWhiteSpace(request.Filters.UserId)
-              ? DBNull.Value
-              : request.Filters.UserId;
-
-
-      // ---------------------------------------------------------
-      // Execute
-      // ---------------------------------------------------------
-
-      var dataSet = new DataSet();
-
-    using var adapter = new SqlDataAdapter(command);
-
-    adapter.Fill(dataSet);
-
-    return dataSet;
-    }
-
-    //Annual Report
-    public async Task<DataSet> GetAnnualPortfolioRiskAdjustedReportAsync(
-    AnnualPortfolioRequestDto request , CancellationToken cancellationToken)
-    {
-      await using var connection =
-          await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-      await using var command = new SqlCommand(
-          StoredProcedures.Reports.GetAnnualPortfolioRiskAdjusted,
-          connection);
-
-      command.CommandType = CommandType.StoredProcedure;
-
-      // ---------------------------------------------------------
-      // Serialize request as JSON
-      // ---------------------------------------------------------
-
-      var filterJson = JsonSerializer.Serialize(
-          request,
-          new JsonSerializerOptions
-          {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-          });
-
-      command.Parameters.Add(
-          "@FilterJson",
-          SqlDbType.NVarChar,
-          -1).Value = filterJson;
-
-      // ---------------------------------------------------------
-      // Execute SP
-      //
-      // Result Set 1 -> Metric Categories
-      // Result Set 2 -> Project Metric Data
-      // Result Set 3 -> Grand Totals
-      // ---------------------------------------------------------
-
-      var dataSet = new DataSet();
-
-      using var adapter = new SqlDataAdapter(command);
-
-      adapter.Fill(dataSet);
-
-      return dataSet;
-    }
-
-
-    //-------------------------------------------------------------- below is Filter options ---------------------------------------------------------------
-
-
-
-    public async Task<DataSet> ReportMetricFilterOptions(
-       MetricFilterRequestDto request,
-       CancellationToken cancellationToken = default)
-    {
-      await using var connection =
-          await _sqlConnectionFactory.CreateOpenConnectionAsync(
-              cancellationToken);
-
-      await using var command = new SqlCommand(
-          StoredProcedures.Reports.MetricFilterOptions,
           connection)
       {
         CommandType = CommandType.StoredProcedure
       };
 
-      // =========================================================
-      // PARAMETERS
-      // =========================================================
+      command.Parameters.Add(
+          "@ReviewPeriodCodes",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.ReviewPeriodCodes is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ReviewPeriodCodes)
+              : DBNull.Value;
 
       command.Parameters.Add(
           "@TopicIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value =
-          request.TopicIds?.Any() == true
+          -1).Value =
+          request.TopicIds is { Count: > 0 }
               ? JsonSerializer.Serialize(request.TopicIds)
               : DBNull.Value;
 
       command.Parameters.Add(
           "@TopLevelMetricIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value =
-          request.TopLevelMetricIds?.Any() == true
+          -1).Value =
+          request.TopLevelMetricIds is { Count: > 0 }
               ? JsonSerializer.Serialize(request.TopLevelMetricIds)
               : DBNull.Value;
 
+      // L1MetricIds intentionally excluded, as in original code.
+
       command.Parameters.Add(
-          "@L1MetricIds",
+          "@ProjectIds",
           SqlDbType.NVarChar,
-          -1
-      ).Value =
-          request.L1MetricIds?.Any() == true
-              ? JsonSerializer.Serialize(request.L1MetricIds)
+          -1).Value =
+          request.ProjectIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProjectIds)
               : DBNull.Value;
 
+      command.Parameters.Add(
+          "@ProjectNameIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.ProjectNameIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProjectNameIds)
+              : DBNull.Value;
 
+      command.Parameters.Add(
+          "@CpmIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.CpmIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.CpmIds)
+              : DBNull.Value;
 
-      // =========================================================
-      // EXECUTE SP
-      // =========================================================
+      command.Parameters.Add(
+          "@ProgramLeaderIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.ProgramLeaderIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProgramLeaderIds)
+              : DBNull.Value;
 
-      var dataSet = new DataSet();
+      command.Parameters.Add(
+          "@GlobalExecutionLeaderIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.GlobalExecutionLeaderIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.GlobalExecutionLeaderIds)
+              : DBNull.Value;
 
-      using var adapter = new SqlDataAdapter(command);
+      command.Parameters.Add(
+          "@FundingRecipientIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.FundingRecipientIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.FundingRecipientIds)
+              : DBNull.Value;
 
-      adapter.Fill(dataSet);
+      command.Parameters.Add(
+          "@ProgramIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.ProgramIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProgramIds)
+              : DBNull.Value;
 
-      return dataSet;
+      command.Parameters.Add(
+          "@CountryCityIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.CountryCityIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.CountryCityIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@ProjectStatusIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.ProjectStatusIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProjectStatusIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@ProjectCategoryIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.ProjectCategoryIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProjectCategoryIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@RecordStatusIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.RecordStatusIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.RecordStatusIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@SourceTypeIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          request.SourceTypeIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.SourceTypeIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@StartDate",
+          SqlDbType.Date).Value =
+          request.StartDate.HasValue
+              ? request.StartDate.Value.Date
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@EndDate",
+          SqlDbType.Date).Value =
+          request.EndDate.HasValue
+              ? request.EndDate.Value.Date
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@UserId",
+          SqlDbType.NVarChar,
+          100).Value =
+          (object?)request.UserId ?? DBNull.Value;
+
+      return await ExecuteDataSetAsync(
+          command,
+          cancellationToken);
     }
 
-    public async Task<DataSet> ReportFilterProjectCascadingOptions(
-    ReportFilterProjectCascadingRequestDto request,
-    CancellationToken cancellationToken = default)
+
+    // Project Report CPM
+    
+
+
+    public async Task<DataSet> GetProjectReportCpmReportAsync(
+        ProjectReportCpmFiltersDto request,
+        CancellationToken cancellationToken)
     {
       await using var connection =
           await _sqlConnectionFactory.CreateOpenConnectionAsync(
               cancellationToken);
 
       await using var command = new SqlCommand(
-          StoredProcedures.Reports.ReportFilterProjectCascadingOptions,
-          connection);
+          StoredProcedures.Reports.GetProjectReportCPM,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
 
-      command.CommandType = CommandType.StoredProcedure;
+      var filterJson = JsonSerializer.Serialize(
+          request,
+          new JsonSerializerOptions
+          {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+          });
 
-      // =========================================================
-      // PARAMETERS
-      // =========================================================
+      command.Parameters.Add(
+          "@FilterJson",
+          SqlDbType.NVarChar,
+          -1).Value = filterJson;
 
-      command.Parameters.Add("@ProjectIds", SqlDbType.NVarChar, -1).Value =
-      request.ProjectIds != null && request.ProjectIds.Any()
-          ? JsonSerializer.Serialize(request.ProjectIds)
-          : DBNull.Value;
+      return await ExecuteDataSetAsync(
+          command,
+          cancellationToken);
+    }
 
-      command.Parameters.Add("@CPMUserIds", SqlDbType.NVarChar, -1).Value =
-          request.CPMUserIds != null && request.CPMUserIds.Any()
-              ? JsonSerializer.Serialize(request.CPMUserIds)
+
+
+
+    // PER TOP-LEVEL METRIC
+   
+
+
+    public async Task<DataSet> GetPerTopLevelMetricReportAsync(
+        PerTopLevelMetricRequestDto request,
+        CancellationToken cancellationToken)
+    {
+      await using var connection =
+          await _sqlConnectionFactory.CreateOpenConnectionAsync(
+              cancellationToken);
+
+      await using var command = new SqlCommand(
+          StoredProcedures.Reports.GetPerTopLevelMetric,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
+
+      var filterJson = JsonSerializer.Serialize(
+          request,
+          new JsonSerializerOptions
+          {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+          });
+
+      command.Parameters.Add(
+          "@FilterJson",
+          SqlDbType.NVarChar,
+          -1
+      ).Value = filterJson;
+
+      return await ExecuteDataSetAsync(
+          command,
+          cancellationToken);
+    }
+
+    //For project only
+
+
+
+    public async Task<DataSet> GetProjectsOnlyReportAsync(
+        ProjectsOnlyRequestDto request,
+        CancellationToken cancellationToken)
+    {
+      await using var connection =
+          await _sqlConnectionFactory.CreateOpenConnectionAsync(
+              cancellationToken);
+
+      await using var command = new SqlCommand(
+          StoredProcedures.Reports.GetProjectsOnlyReport,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
+
+      var filters = request.Filters;
+
+      command.Parameters.Add(
+          "@ReviewPeriodCodes",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.ReviewPeriodCodes is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.ReviewPeriodCodes)
               : DBNull.Value;
 
-      command.Parameters.Add("@GELUserIds", SqlDbType.NVarChar, -1).Value =
-          request.GELUserIds != null && request.GELUserIds.Any()
-              ? JsonSerializer.Serialize(request.GELUserIds)
+      command.Parameters.Add(
+          "@ProjectIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.ProjectIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.ProjectIds)
               : DBNull.Value;
 
-      command.Parameters.Add("@PLUserIds", SqlDbType.NVarChar, -1).Value =
-          request.PLUserIds != null && request.PLUserIds.Any()
-              ? JsonSerializer.Serialize(request.PLUserIds)
+      command.Parameters.Add(
+          "@CpmIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.CpmIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.CpmIds)
               : DBNull.Value;
 
-      command.Parameters.Add("@FundingRecipientIds", SqlDbType.NVarChar, -1).Value =
-          request.FundingRecipientIds != null && request.FundingRecipientIds.Any()
-              ? JsonSerializer.Serialize(request.FundingRecipientIds)
+      command.Parameters.Add(
+          "@ProgramLeaderIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.ProgramLeaderIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.ProgramLeaderIds)
               : DBNull.Value;
 
-      command.Parameters.Add("@ProgramIds", SqlDbType.NVarChar, -1).Value =
-          request.ProgramIds != null && request.ProgramIds.Any()
-              ? JsonSerializer.Serialize(request.ProgramIds)
+      command.Parameters.Add(
+          "@GlobalExecutionLeaderIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.GlobalExecutionLeaderIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.GlobalExecutionLeaderIds)
               : DBNull.Value;
 
-      command.Parameters.Add("@CountryCodes", SqlDbType.NVarChar, -1).Value =
-          request.CountryCodes != null && request.CountryCodes.Any()
-              ? JsonSerializer.Serialize(request.CountryCodes)
+      command.Parameters.Add(
+          "@FundingRecipientIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.FundingRecipientIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.FundingRecipientIds)
               : DBNull.Value;
 
-      command.Parameters.Add("@CityIds", SqlDbType.NVarChar, -1).Value =
-          request.CityIds != null && request.CityIds.Any()
-              ? JsonSerializer.Serialize(request.CityIds)
+      command.Parameters.Add(
+          "@ProgramIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.ProgramIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.ProgramIds)
               : DBNull.Value;
 
-      command.Parameters.Add("@ReportingYears", SqlDbType.NVarChar, -1).Value =
-      request.ReportingYears != null && request.ReportingYears.Any()
-        ? JsonSerializer.Serialize(request.ReportingYears)
-        : DBNull.Value;
+      command.Parameters.Add(
+          "@CountryCityIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.CountryCityIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.CountryCityIds)
+              : DBNull.Value;
 
-      command.Parameters.Add("@QuarterCodes", SqlDbType.NVarChar, -1).Value =
-      request.QuarterCodes != null && request.QuarterCodes.Any()
-       ? JsonSerializer.Serialize(request.QuarterCodes)
-       : DBNull.Value;
+      command.Parameters.Add(
+          "@ProjectStatusIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.ProjectStatusIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.ProjectStatusIds)
+              : DBNull.Value;
 
-      command.Parameters.Add("@SelectedReportType", SqlDbType.NVarChar, 100).Value =
-      !string.IsNullOrWhiteSpace(request.SelectedReportType)
-          ? request.SelectedReportType
-          : DBNull.Value;
+      command.Parameters.Add(
+          "@ProjectCategoryIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.ProjectCategoryIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.ProjectCategoryIds)
+              : DBNull.Value;
 
-      // =========================================================
-      // EXECUTE SP
-      // =========================================================
+      command.Parameters.Add(
+          "@RecordStatusIds",
+          SqlDbType.NVarChar,
+          -1).Value =
+          filters.RecordStatusIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(filters.RecordStatusIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@UserId",
+          SqlDbType.NVarChar,
+          100).Value =
+          !string.IsNullOrWhiteSpace(filters.UserId)
+              ? filters.UserId
+              : DBNull.Value;
+
+      return await ExecuteDataSetAsync(
+          command,
+          cancellationToken);
+    }
 
 
+    //Annual Report
+    
+
+
+    //Annual Report
+    public async Task<DataSet> GetAnnualPortfolioRiskAdjustedReportAsync(
+        AnnualPortfolioRequestDto request,
+        CancellationToken cancellationToken)
+    {
+      await using var connection =
+          await _sqlConnectionFactory.CreateOpenConnectionAsync(
+              cancellationToken);
+
+      await using var command = new SqlCommand(
+          StoredProcedures.Reports.GetAnnualPortfolioRiskAdjusted,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
+
+      var filterJson = JsonSerializer.Serialize(
+          request,
+          new JsonSerializerOptions
+          {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+          });
+
+      command.Parameters.Add(
+          "@FilterJson",
+          SqlDbType.NVarChar,
+          -1).Value = filterJson;
+
+      return await ExecuteDataSetAsync(
+          command,
+          cancellationToken);
+    }
+
+
+
+    //-------------------------------------------------------------- below is Filter options ---------------------------------------------------------------
+
+
+
+
+
+    private static async Task<DataSet> ExecuteDataSetAsync(
+        SqlCommand command,
+        CancellationToken cancellationToken)
+    {
       var dataSet = new DataSet();
 
-      using var adapter = new SqlDataAdapter(command);
+      await using var reader =
+          await command.ExecuteReaderAsync(cancellationToken);
 
-      adapter.Fill(dataSet);
+      do
+      {
+        if (reader.FieldCount == 0)
+          continue;
+
+        var dataTable = new DataTable();
+
+        // Create columns
+        for (int i = 0; i < reader.FieldCount; i++)
+        {
+          dataTable.Columns.Add(
+              reader.GetName(i),
+              reader.GetFieldType(i));
+        }
+
+        // Read rows asynchronously
+        while (await reader.ReadAsync(cancellationToken))
+        {
+          var values = new object[reader.FieldCount];
+
+          reader.GetValues(values);
+
+          dataTable.Rows.Add(values);
+        }
+
+        dataSet.Tables.Add(dataTable);
+
+      } while (await reader.NextResultAsync(cancellationToken));
 
       return dataSet;
     }
 
 
-  
-
     public async Task<DataSet> ReportIndependentFilterOptions(
-    List<string>? projectIds,
-    CancellationToken cancellationToken = default)
+        List<string>? projectIds,
+        CancellationToken cancellationToken = default)
     {
       await using var connection =
           await _sqlConnectionFactory.CreateOpenConnectionAsync(
@@ -715,7 +576,7 @@ namespace AEPW.Infrastructure.Repositories.Report
       };
 
       var projectIdsJson =
-          projectIds != null && projectIds.Count > 0
+          projectIds is { Count: > 0 }
               ? JsonSerializer.Serialize(projectIds)
               : null;
 
@@ -725,15 +586,129 @@ namespace AEPW.Infrastructure.Repositories.Report
           -1
       ).Value = (object?)projectIdsJson ?? DBNull.Value;
 
-      var dataSet = new DataSet();
-
-      using var adapter = new SqlDataAdapter(command);
-
-      adapter.Fill(dataSet);
-
-      return dataSet;
+      return await ExecuteDataSetAsync(command, cancellationToken);
     }
 
+
+    public async Task<DataSet> ReportMetricFilterOptions(
+        MetricFilterRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+      await using var connection =
+          await _sqlConnectionFactory.CreateOpenConnectionAsync(
+              cancellationToken);
+
+      await using var command = new SqlCommand(
+          StoredProcedures.Reports.MetricFilterOptions,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
+
+      command.Parameters.Add(
+          "@TopicIds",
+          SqlDbType.NVarChar,
+          -1
+      ).Value =
+          request.TopicIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.TopicIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@TopLevelMetricIds",
+          SqlDbType.NVarChar,
+          -1
+      ).Value =
+          request.TopLevelMetricIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.TopLevelMetricIds)
+              : DBNull.Value;
+
+      command.Parameters.Add(
+          "@L1MetricIds",
+          SqlDbType.NVarChar,
+          -1
+      ).Value =
+          request.L1MetricIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.L1MetricIds)
+              : DBNull.Value;
+
+      return await ExecuteDataSetAsync(command, cancellationToken);
+    }
+
+
+
+    public async Task<DataSet> ReportFilterProjectCascadingOptions(
+        ReportFilterProjectCascadingRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+      await using var connection =
+          await _sqlConnectionFactory.CreateOpenConnectionAsync(
+              cancellationToken);
+
+      await using var command = new SqlCommand(
+          StoredProcedures.Reports.ReportFilterProjectCascadingOptions,
+          connection)
+      {
+        CommandType = CommandType.StoredProcedure
+      };
+
+      command.Parameters.Add("@ProjectIds", SqlDbType.NVarChar, -1).Value =
+          request.ProjectIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProjectIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@CPMUserIds", SqlDbType.NVarChar, -1).Value =
+          request.CPMUserIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.CPMUserIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@GELUserIds", SqlDbType.NVarChar, -1).Value =
+          request.GELUserIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.GELUserIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@PLUserIds", SqlDbType.NVarChar, -1).Value =
+          request.PLUserIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.PLUserIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@FundingRecipientIds", SqlDbType.NVarChar, -1).Value =
+          request.FundingRecipientIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.FundingRecipientIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@ProgramIds", SqlDbType.NVarChar, -1).Value =
+          request.ProgramIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ProgramIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@CountryCodes", SqlDbType.NVarChar, -1).Value =
+          request.CountryCodes is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.CountryCodes)
+              : DBNull.Value;
+
+      command.Parameters.Add("@CityIds", SqlDbType.NVarChar, -1).Value =
+          request.CityIds is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.CityIds)
+              : DBNull.Value;
+
+      command.Parameters.Add("@ReportingYears", SqlDbType.NVarChar, -1).Value =
+          request.ReportingYears is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.ReportingYears)
+              : DBNull.Value;
+
+      command.Parameters.Add("@QuarterCodes", SqlDbType.NVarChar, -1).Value =
+          request.QuarterCodes is { Count: > 0 }
+              ? JsonSerializer.Serialize(request.QuarterCodes)
+              : DBNull.Value;
+
+      command.Parameters.Add("@SelectedReportType", SqlDbType.NVarChar, 100).Value =
+          !string.IsNullOrWhiteSpace(request.SelectedReportType)
+              ? request.SelectedReportType
+              : DBNull.Value;
+
+      return await ExecuteDataSetAsync(command, cancellationToken);
+    }
 
 
   }

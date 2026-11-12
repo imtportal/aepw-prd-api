@@ -115,7 +115,7 @@ namespace AEPW.Application.Services.Review
         {
             List<NewReviewsDto> corpReviews = new List<NewReviewsDto>();
             //throw new Exception();
-            List <ReviewUploadExcelJSON> reviewUploadExcelJSON = new List<ReviewUploadExcelJSON>();
+            List<ReviewUploadExcelJSON> reviewUploadExcelJSON = new List<ReviewUploadExcelJSON>();
             // saving quarterFolderUrls
             List<ReviewDataCollectionUrlUpdateDto> dataCollectionList = new List<ReviewDataCollectionUrlUpdateDto>();
 
@@ -125,7 +125,7 @@ namespace AEPW.Application.Services.Review
                 reviewIds.Add(review.ReviewId);
             }
 
-          
+
             foreach (NewReviewsDto review in reviews)
             {
                 // do this only for Project type records, skip for Corporate
@@ -255,7 +255,7 @@ namespace AEPW.Application.Services.Review
         public async void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId)
         {
 
-            foreach(NewReviewsDto review in reviews)
+            foreach (NewReviewsDto review in reviews)
             {
                 SharepointHierarchyFolderCreationDto folderParam = await _reviewRepository.GetTopicWiseMetricsForReview(review.ReviewId);
                 await _sharepointService.CreateLaunchFoldersInSharepoint(folderParam, review.RecordType.ToLower());
@@ -370,19 +370,23 @@ namespace AEPW.Application.Services.Review
             List<UserMentionedEmailNotificationInputDto> emailInput = new List<UserMentionedEmailNotificationInputDto>();
             List<long> reviewIds = new List<long>();
 
-            foreach(AddReviewCommentDto commentDto in reqBody)
+            foreach (AddReviewCommentDto commentDto in reqBody)
             {
                 reviewIds.Add(commentDto.ReviewId);
 
-                foreach(var mentionedUserId in commentDto.MentionedUsers)
+                foreach (var mentionedUserId in commentDto.MentionedUsers)
                 {
                     emailInput.Add(new UserMentionedEmailNotificationInputDto()
                     {
                         ReviewId = commentDto.ReviewId
-                        , CommentBody = commentDto.Body
-                        , CommentedByUserId = commentDto.UserId
-                        , TaggedUserId = mentionedUserId
-                        , Stage = (commentDto.Stage).ToString()
+                        ,
+                        CommentBody = commentDto.Body
+                        ,
+                        CommentedByUserId = commentDto.UserId
+                        ,
+                        TaggedUserId = mentionedUserId
+                        ,
+                        Stage = (commentDto.Stage).ToString()
                     });
 
                 }
@@ -469,7 +473,7 @@ namespace AEPW.Application.Services.Review
 
             var jsonData = JsonSerializer.Serialize(parsedData, options);
 
-            List<ApiResponse<int>>  response = await _reviewRepository.SaveMetricDataForReview(
+            List<ApiResponse<int>> response = await _reviewRepository.SaveMetricDataForReview(
             userId,
             projectPin,
             jsonData);
@@ -478,9 +482,9 @@ namespace AEPW.Application.Services.Review
 
             ApiResponse<List<ReviewExcelImportDto>> result = new ApiResponse<List<ReviewExcelImportDto>>()
             {
-                 Data = parsedData,
-                 Success = firstResponse.Success,
-                 Message = firstResponse.Message
+                Data = parsedData,
+                Success = firstResponse.Success,
+                Message = firstResponse.Message
             };
 
 
@@ -532,13 +536,13 @@ namespace AEPW.Application.Services.Review
                         FileUriView = sharepointResponse.WebDavUrl ?? sharepointResponse.WebUrl
                             ,
                         FileUriDownload = downloadUrl
-                            
+
                     };
 
                     if (evidenceTypeId != null)
                     {
                         evidence.EvidenceTypeId = evidenceTypeId;
-                    }    
+                    }
 
                     evidences.Add(
                         evidence
@@ -546,7 +550,7 @@ namespace AEPW.Application.Services.Review
 
                 }
 
-            } 
+            }
             return await _reviewRepository.SaveReviewMetricEvidences(reviewId, userId, evidences);
 
 
@@ -565,7 +569,7 @@ namespace AEPW.Application.Services.Review
             const string deletedItemIdKeyword = "deleteFromSharepoint";
             var resultFromRepo = await _reviewRepository.SaveReviewMetricConfig(reviewId, metricIds, userId, deletedItemIdKeyword);
 
-            foreach(var elem in resultFromRepo)
+            foreach (var elem in resultFromRepo)
             {
                 if (elem.Message == deletedItemIdKeyword)
                 {
@@ -576,7 +580,7 @@ namespace AEPW.Application.Services.Review
                 result.Add(elem);
             }
 
-            foreach(string itemId in itemIdsToDelete)
+            foreach (string itemId in itemIdsToDelete)
             {
                 _sharepointService.DeleteFileAsync(itemId);
             }
@@ -630,11 +634,11 @@ namespace AEPW.Application.Services.Review
             // calling ServiceBus for L3 to Admin
             // foreach (StagePromotionDetailDto promDetail in result.stagePromotionDetails)
             // {
-                //if (promDetail.PromotionEligible)
-                //{
-                    //reviewIds.Add(promDetail.ReviewId);
-                    //atleastOneReviewPromoted = true;
-                //}
+            //if (promDetail.PromotionEligible)
+            //{
+            //reviewIds.Add(promDetail.ReviewId);
+            //atleastOneReviewPromoted = true;
+            //}
             // }
 
             // for rejections
@@ -727,6 +731,32 @@ namespace AEPW.Application.Services.Review
             return await _reviewRepository.GetReviewApprovalByMetricCode(reviewId, metricCode, userId);
         }
 
+        public async Task<int> DisableReviewStageAsync(
+            ReviewStageDisableRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<ReviewStageDisableNotificationDto> notifications =
+                await _reviewRepository.DisableReviewStageAsync(
+                    request.StageCodesJson,
+                    request.UserId,
+                    debug: false,
+                    cancellationToken);
+
+            if (notifications.Count > 0)
+            {
+                NotificationMessageDto emailInput = new NotificationMessageDto()
+                {
+                    ReviewIds = String.Empty,
+                    NotificationType = "STAGEPROMOTION",
+                    ReviewMetrics = JsonSerializer.Serialize(notifications)
+                };
+
+                await _serviceBusService.PublishNotificationAsync(emailInput);
+            }
+
+            return notifications.Count;
+        }
+
         public async Task<ReviewApprovalChangesPreviewDto> GetApprovalChangesAsync(
             IReadOnlyList<ReviewStageApprovalChangeRequestDto> stageChanges,
             CancellationToken cancellationToken = default)
@@ -764,9 +794,9 @@ namespace AEPW.Application.Services.Review
                 .ToList();
         }
 
-   
-public async Task<bool> UpdateReviewApprovalAssignee(
-    UpdateReviewApprovalAssigneeDto input)
+
+        public async Task<bool> UpdateReviewApprovalAssignee(
+            UpdateReviewApprovalAssigneeDto input)
         {
             var oldAssigneeUserId =
                 await _reviewRepository.UpdateReviewApprovalAssignee(input);
@@ -809,9 +839,9 @@ public async Task<bool> UpdateReviewApprovalAssignee(
         }
 
 
-        
-public async Task<List<ApiResponse<long>>> IssueRestatementForReview(
-    StartEndRestatementDto input)
+
+        public async Task<List<ApiResponse<long>>> IssueRestatementForReview(
+            StartEndRestatementDto input)
         {
             // Execute the database operation first.
             var result = await _reviewRepository.IssueRestatementForReview(input);
@@ -852,12 +882,12 @@ public async Task<List<ApiResponse<long>>> IssueRestatementForReview(
             return await _reviewRepository.GetImpactsWithActiveReviews(pageNo, skippedRows, itemsPerPage, quarter, status, impactName);
         }
 
-        public async Task<List<ApiResponse<long>>> DeleteReviewByIds (List<long> reviewIdsInput, long userId)
+        public async Task<List<ApiResponse<long>>> DeleteReviewByIds(List<long> reviewIdsInput, long userId)
         {
             List<string> deleteFolders = new List<string>();
             List<NewReviewsDto> deletedReviewsMetaData = await _reviewRepository.GetReviewImpactByReviewId(reviewIdsInput);
 
-            foreach(NewReviewsDto reviewMetaData in deletedReviewsMetaData)
+            foreach (NewReviewsDto reviewMetaData in deletedReviewsMetaData)
             {
                 deleteFolders.Add(reviewMetaData.ProjectPin);
             }
@@ -871,7 +901,7 @@ public async Task<List<ApiResponse<long>>> IssueRestatementForReview(
         {
 
         }
-        
+
         public async Task<List<ValorisationTypeDto>> GetValorisationTypes()
         {
             return await _reviewRepository.GetValorisationTypes();
@@ -916,14 +946,34 @@ public async Task<List<ApiResponse<long>>> IssueRestatementForReview(
             return result;
         }
 
+        public async Task<IReadOnlyList<ReviewEvidenceStatusDto>> GetReviewEvidenceStatusesAsync(
+            long reviewId,
+            long userId,
+            CancellationToken cancellationToken = default)
+        {
+            if (reviewId <= 0)
+            {
+                throw new Exceptions.ValidationException("ReviewId must be greater than zero.");
+            }
+
+            return await _reviewRepository.GetReviewEvidenceStatusesAsync(
+                reviewId,
+                userId,
+                cancellationToken);
+        }
+
         public async Task UpdateTemplateExcelForReview(long reviewId, IFormFile file)
         {
             SharepointHierarchyFolderCreationDto folderParam = await _reviewRepository.GetTopicWiseMetricsForReview(reviewId);
-            
+
             string folderPath = folderParam.ProjectPin + "/" + folderParam.Quarter + "/" + "Data Collection";
 
             await _sharepointService.UpdateTemplateExcelForReview(folderPath, file);
         }
 
+        public async Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId)
+        {
+            return await _reviewRepository.CheckZeroRawValueBaseline(reviewId);
+        }
     }
 }

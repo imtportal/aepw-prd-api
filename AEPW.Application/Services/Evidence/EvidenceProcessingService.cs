@@ -106,6 +106,62 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
                 evidenceType.EvidenceTypeId,
                 evidenceType.IsExchangeRateRequired);
 
+            // ── STEP 2b: duplicate detection ─────────────────────────────────────
+            // Checks FileHash against earlier uploads in the same project+period.
+            // The SP sets IsDuplicate/DuplicateOfEvidenceId on the Evidence row itself;
+            // we only need to read the result and short-circuit when confirmed duplicate.
+            // A null/empty FileHash returns IsDuplicate=false - never blocks processing.
+            _logger.LogInformation("[EVIDENCE-PROCESS][STEP 2b] Checking for duplicate file hash...");
+
+            var (isDuplicate, duplicateOfEvidenceId) = await _evidenceProcessingRepository.CheckAndFlagDuplicateAsync(
+                request.EvidenceId,
+                _settings.EvidenceServiceUserId,
+                cancellationToken);
+
+            if (isDuplicate)
+            {
+                _logger.LogInformation(
+                    "[EVIDENCE-PROCESS][STEP 2b] EvidenceId={EvidenceId} is a duplicate of EvidenceId={OriginalId}. Skipping agent. Marking NeedsReview.",
+                    request.EvidenceId,
+                    duplicateOfEvidenceId);
+
+                var duplicateNote = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    IsDuplicate         = true,
+                    DuplicateOfEvidenceId = duplicateOfEvidenceId,
+                    Note                = $"Duplicate of EvidenceId {duplicateOfEvidenceId}"
+                });
+
+                await _evidenceProcessingRepository.UpdateProcessingResultAsync(
+                    request.EvidenceId,
+                    isReviewRequired:  false,
+                    statusCode:        EvidenceStatuses.Duplicate,
+                    evidencedValue:    null,
+                    validationResult:  duplicateNote,
+                    isWithinReporting: true,
+                    updatedBy:         _settings.EvidenceServiceUserId,
+                    cancellationToken);
+
+                stopwatch.Stop();
+
+                _logger.LogInformation(
+                    "[EVIDENCE-PROCESS][DONE][DUPLICATE] EvidenceId={EvidenceId} in {Ms}ms. OriginalId={OriginalId}.",
+                    request.EvidenceId,
+                    stopwatch.ElapsedMilliseconds,
+                    duplicateOfEvidenceId);
+
+                return new ProcessEvidenceResponseDto
+                {
+                    EvidenceId            = request.EvidenceId,
+                    FieldsExtracted       = 0,
+                    IsReviewRequired      = false,
+                    IsDuplicate           = true,
+                    DuplicateOfEvidenceId = duplicateOfEvidenceId
+                };
+            }
+
+            _logger.LogInformation("[EVIDENCE-PROCESS][STEP 2b] No duplicate detected. Continuing with extraction.");
+
             // ── STEP 3: route by file type, then call the matching agent ────────────
             // .xlsx/.xlsm -> the Excel agent (code interpreter reads the workbook directly;
             // never touches FilePreprocessor or the main Foundry agent). Everything else ->
@@ -238,6 +294,125 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
                 pageUniqueness.Count,
                 pageUniqueness.Count(kv => !kv.Value.IsUnique));
 
+            // ── STEP 4c: year-only within-reporting override ──────────────────────
+            // For TLMs with Metric.ReportingOnlyByYear=1, a quarter mismatch that placed the
+            // evidence out-of-reporting is overridden to within-reporting when any extracted
+            // date field's year equals the request's ReportingYear. Both the parsed result and
+            // the JSON text that will be saved to EvidenceRawExtraction are updated so the
+            // corrected flag flows through to Evidence.IsWithinReporting, the status gate, and
+            // the displayed raw JSON.
+            //
+            // outputTextForSave: starts as the unmodified agent output; replaced here if the
+            // override fires, then potentially further modified in STEP 6b (FX).
+            var outputTextForSave = foundryResult.OutputText;
+
+            try
+            {
+                var reportingOnlyByYear = await _evidenceProcessingRepository.GetReportingOnlyByYearAsync(
+                    request.EvidenceId, cancellationToken);
+
+                if (reportingOnlyByYear && IsNotWithinReportingRaw(parseResult.IsWithinReportingRaw))
+                {
+                    _logger.LogInformation(
+                        "[EVIDENCE-PROCESS][STEP 4c] ReportingOnlyByYear=1; isWithinReporting='{Raw}'. Checking document date year vs ReportingYear={ReportingYear}.",
+                        parseResult.IsWithinReportingRaw,
+                        request.ReportingYear);
+
+                    // Collect every date value from scalars (FieldName contains "date") and
+                    // from line-item sub-fields (Value holds the sub-field name there).
+                    var dateValues = parseResult.Rows
+                        .Select(r => r.IsLineItem
+                            ? (FieldLabel: r.Value,     DateRaw: r.LineItemValue)
+                            : (FieldLabel: r.FieldName, DateRaw: r.Value))
+                        .Where(x => x.FieldLabel != null &&
+                                    x.FieldLabel.Contains("date", StringComparison.OrdinalIgnoreCase) &&
+                                    !string.IsNullOrWhiteSpace(x.DateRaw))
+                        .Select(x => x.DateRaw!)
+                        .ToList();
+
+                    var yearMatched = dateValues.Any(raw =>
+                    {
+                        var year = TryExtractYear(raw);
+                        return year.HasValue && year.Value == request.ReportingYear;
+                    });
+
+                    if (yearMatched)
+                    {
+                        _logger.LogInformation(
+                            "[EVIDENCE-PROCESS][STEP 4c] Year match found. Overriding isWithinReporting: '{Old}' → 'Yes'. DateValues=[{Dates}]",
+                            parseResult.IsWithinReportingRaw,
+                            string.Join(", ", dateValues));
+
+                        // Mutate validation.isWithinReporting in the raw JSON.
+                        try
+                        {
+                            var mutatedRoot = JsonNode.Parse(StripJsonFences(foundryResult.OutputText));
+
+                            if (mutatedRoot?["validation"] is JsonObject validationObj)
+                            {
+                                validationObj["isWithinReporting"] = "Yes";
+                            }
+
+                            outputTextForSave = mutatedRoot?.ToJsonString() ?? foundryResult.OutputText;
+                        }
+                        catch (Exception jsonEx)
+                        {
+                            _logger.LogWarning(jsonEx,
+                                "[EVIDENCE-PROCESS][STEP 4c] Could not mutate raw JSON for year-only override; parsed values will still be corrected.");
+                        }
+
+                        // Rebuild the ValidationResult summary JSON with the corrected flag so
+                        // Evidence.ValidationResult is consistent with Evidence.IsWithinReporting.
+                        string? updatedValidationResult = parseResult.ValidationResult;
+
+                        if (!string.IsNullOrWhiteSpace(parseResult.ValidationResult))
+                        {
+                            try
+                            {
+                                using var vrDoc = JsonDocument.Parse(parseResult.ValidationResult);
+                                var vc = vrDoc.RootElement.TryGetProperty("ValidationComment", out var vcEl)
+                                    ? vcEl.GetString()
+                                    : null;
+
+                                updatedValidationResult = JsonSerializer.Serialize(new
+                                {
+                                    ValidationStatus  = parseResult.ValidationStatus,
+                                    ValidationComment = vc,
+                                    IsWithinReporting = "Yes"
+                                });
+                            }
+                            catch { /* leave original on parse failure */ }
+                        }
+
+                        parseResult = parseResult with
+                        {
+                            IsWithinReportingRaw = "Yes",
+                            ValidationResult     = updatedValidationResult
+                        };
+                    }
+                    else
+                    {
+                        _logger.LogInformation(
+                            "[EVIDENCE-PROCESS][STEP 4c] No date matched ReportingYear={ReportingYear}. DateValues=[{Dates}]. Keeping agent value '{Raw}'.",
+                            request.ReportingYear,
+                            string.Join(", ", dateValues),
+                            parseResult.IsWithinReportingRaw);
+                    }
+                }
+                else
+                {
+                    _logger.LogDebug(
+                        "[EVIDENCE-PROCESS][STEP 4c] ReportingOnlyByYear={Flag}; isWithinReporting='{Raw}'. No override needed.",
+                        reportingOnlyByYear ? 1 : 0,
+                        parseResult.IsWithinReportingRaw ?? "(none)");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex,
+                    "[EVIDENCE-PROCESS][STEP 4c] Year-only override check failed; continuing with agent's original value.");
+            }
+
             // ── STEP 5: resolve MetricEvidenceTypeId, then load allowed keys ─────
             // CORRECTED 2026-10-21: the same EvidenceType is attached to multiple metrics
             // through the MetricEvidenceType junction, and each pairing has its own seeded
@@ -299,7 +474,8 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
             // rawJsonToSave: default is the unmodified agent output; replaced with the FX-mutated
             // version (same numbers as EvidenceDetail) when IsExchangeRateRequired=true and at
             // least one page converted successfully.
-            var rawJsonToSave = foundryResult.OutputText;
+            // outputTextForSave carries any STEP 4c year-only mutation; FX may mutate it further.
+            var rawJsonToSave = outputTextForSave;
 
             if (evidenceType.IsExchangeRateRequired)
             {
@@ -309,7 +485,7 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
                 try
                 {
                     var (fxEvidencedValue, fxModifiedJson) = await ApplyFxConversionAsync(
-                        details, fields, pageUniqueness, foundryResult.OutputText, cancellationToken);
+                        details, fields, pageUniqueness, outputTextForSave, cancellationToken);
 
                     rawJsonToSave = fxModifiedJson;
 
@@ -357,6 +533,65 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
 
             _logger.LogInformation("[EVIDENCE-PROCESS][STEP 8] Saved raw extraction JSON.");
 
+            // ── STEP 8b: PO-number duplicate check ───────────────────────────────
+            // Runs AFTER SaveDetailsAsync (STEP 7) so the extracted PO value is already
+            // in EvidenceDetail. Evidence types with no IsDuplicateCheckKey field return
+            // IsDuplicate=false immediately - no special-casing required.
+            _logger.LogInformation("[EVIDENCE-PROCESS][STEP 8b] Checking for duplicate PO number...");
+
+            var (isPoNumberDuplicate, poOriginalEvidenceId, matchedPo) =
+                await _evidenceProcessingRepository.CheckDuplicatePoNumberAsync(
+                    request.EvidenceId,
+                    _settings.EvidenceServiceUserId,
+                    cancellationToken);
+
+            if (isPoNumberDuplicate)
+            {
+                _logger.LogInformation(
+                    "[EVIDENCE-PROCESS][STEP 8b] EvidenceId={EvidenceId} has a duplicate PO '{MatchedPo}' matching EvidenceId={OriginalId}. Setting status DUPLICATE.",
+                    request.EvidenceId,
+                    matchedPo,
+                    poOriginalEvidenceId);
+
+                var poNote = System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    IsDuplicate           = true,
+                    DuplicateOfEvidenceId = poOriginalEvidenceId,
+                    MatchedPo             = matchedPo,
+                    Note                  = $"Duplicate PO {matchedPo} of EvidenceId {poOriginalEvidenceId}"
+                });
+
+                await _evidenceProcessingRepository.UpdateProcessingResultAsync(
+                    request.EvidenceId,
+                    isReviewRequired:  false,
+                    statusCode:        EvidenceStatuses.Duplicate,
+                    evidencedValue:    null,
+                    validationResult:  poNote,
+                    isWithinReporting: true,
+                    updatedBy:         _settings.EvidenceServiceUserId,
+                    cancellationToken);
+
+                stopwatch.Stop();
+
+                _logger.LogInformation(
+                    "[EVIDENCE-PROCESS][DONE][PO-DUPLICATE] EvidenceId={EvidenceId} in {Ms}ms. MatchedPo='{MatchedPo}', OriginalId={OriginalId}.",
+                    request.EvidenceId,
+                    stopwatch.ElapsedMilliseconds,
+                    matchedPo,
+                    poOriginalEvidenceId);
+
+                return new ProcessEvidenceResponseDto
+                {
+                    EvidenceId            = request.EvidenceId,
+                    FieldsExtracted       = details.Count,
+                    IsReviewRequired      = false,
+                    IsDuplicate           = true,
+                    DuplicateOfEvidenceId = poOriginalEvidenceId
+                };
+            }
+
+            _logger.LogInformation("[EVIDENCE-PROCESS][STEP 8b] No duplicate PO number detected. Continuing.");
+
             // ── STEP 9: set review flag + status (single SP call) ───────────────
             var isReviewRequired = DetermineIsReviewRequired(validationStatus);
 
@@ -375,9 +610,17 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
             }
 
             // Confidence threshold override: average confidence < 80% forces NeedsReview.
-            // Only applies when at least one detail row carries a confidence score; evidence
-            // where the agent emitted no confidence values at all is not penalised.
-            var scoredDetails = details.Where(d => d.ConfidenceScore.HasValue).ToList();
+            // Only fields whose value is present (non-null, non-whitespace) count toward the
+            // average — inclusion is decided by value presence, not by confidence magnitude.
+            // For scalars (IsLineItem=false) the value is in Value; for line items the actual
+            // value is in LineItemValue (Value there holds the line-item sub-field name).
+            // If no value-present field has a confidence score, the gate does not fire.
+            var scoredDetails = details
+                .Where(d => d.ConfidenceScore.HasValue &&
+                            (!d.IsLineItem
+                                ? !string.IsNullOrWhiteSpace(d.Value)
+                                : !string.IsNullOrWhiteSpace(d.LineItemValue)))
+                .ToList();
             double? avgConfidence = scoredDetails.Count > 0
                 ? scoredDetails.Average(d => d.ConfidenceScore!.Value)
                 : null;
@@ -406,6 +649,47 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
                 parseResult.IsWithinReportingRaw ?? "(none)",
                 validationStatus ?? "(none)",
                 avgConfidence.HasValue ? avgConfidence.Value.ToString("F4") : "(none)");
+
+            // ── STEP 9b: re-sync validation.isWithinReporting in RawJson ─────────
+            // STEP 8 saved rawJsonToSave before the final isWithinReporting was determined
+            // (STEP 9). Re-save now that the final bool is known, so EvidenceRawExtraction
+            // agrees with the Evidence.IsWithinReporting column. "Not Required" is preserved
+            // as-is; only actual Yes/No values are updated. Best-effort — a failure here must
+            // not flip the evidence to Failed (the column is already correctly set).
+            var originalRaw = parseResult.IsWithinReportingRaw?.Trim();
+
+            if (!string.IsNullOrWhiteSpace(originalRaw) &&
+                !originalRaw.Equals("Not Required", StringComparison.OrdinalIgnoreCase))
+            {
+                var finalIsWithinStr = isWithinReporting ? "Yes" : "No";
+
+                try
+                {
+                    var jsonRootForResave = JsonNode.Parse(StripJsonFences(rawJsonToSave));
+
+                    if (jsonRootForResave?["validation"] is JsonObject validationObjResave)
+                    {
+                        validationObjResave["isWithinReporting"] = finalIsWithinStr;
+                        var resavedJson = jsonRootForResave.ToJsonString();
+
+                        await _evidenceProcessingRepository.SaveRawExtractionAsync(
+                            request.EvidenceId,
+                            resavedJson,
+                            foundryResult.AgentIdentifier ?? string.Empty,
+                            cancellationToken);
+
+                        _logger.LogInformation(
+                            "[EVIDENCE-PROCESS][STEP 9b] Re-saved RawExtraction: validation.isWithinReporting '{Original}' → '{Final}'.",
+                            originalRaw,
+                            finalIsWithinStr);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex,
+                        "[EVIDENCE-PROCESS][STEP 9b] Failed to re-save RawExtraction with corrected isWithinReporting; column and raw JSON may differ.");
+                }
+            }
 
             // ── STEP 10: recompute top-metric adjusted values (best-effort) ──────
             // The evidence result is already saved (STEP 9) - a failure here must never
@@ -1492,6 +1776,39 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
 
         return !(trimmed.Equals("Processed", StringComparison.OrdinalIgnoreCase) ||
                  trimmed.Equals("Not Required", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Returns true when <paramref name="raw"/> is a definite not-within value that is eligible
+    /// for the year-only override. Excludes null/blank (default = within) and the "Not Required"
+    /// sentinel (a fixed state that must never be overridden).
+    /// </summary>
+    private static bool IsNotWithinReportingRaw(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        var trimmed = raw.Trim();
+        if (trimmed.Equals("Not Required", StringComparison.OrdinalIgnoreCase)) return false;
+        return !MapIsWithinReporting(trimmed);
+    }
+
+    private static readonly Regex YearFallbackRegex =
+        new(@"\b(19|20)\d{2}\b", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Tries to extract a 4-digit year from a raw date string. First attempts the existing
+    /// multi-format <see cref="ParseFlexibleDate"/> parser; falls back to a bare-year regex
+    /// when the string is not a parseable date (e.g. "FY 2026" or a partial value).
+    /// Returns null when no year can be reliably found.
+    /// </summary>
+    private static int? TryExtractYear(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var date = ParseFlexibleDate(raw);
+        if (date.HasValue) return date.Value.Year;
+
+        var match = YearFallbackRegex.Match(raw);
+        return match.Success && int.TryParse(match.Value, out var y) ? y : null;
     }
 
     /// <summary>

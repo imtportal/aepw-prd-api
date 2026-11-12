@@ -60,6 +60,7 @@ namespace AEPW.Application.DTOs.Review
         public bool AllowAction { get; set; }
         public bool AllowRejection { get; set; }
         public bool AllowRecall { get; set; }
+        public bool AllowRecallAfterClosed { get; set; }
         //public bool AllowRestatement { get; set; }
 
         public List<EvidenceDto> Evidences { get; set; } = new List<EvidenceDto>();

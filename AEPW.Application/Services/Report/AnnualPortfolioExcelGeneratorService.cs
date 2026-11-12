@@ -1517,8 +1517,11 @@ namespace AEPW.Application.Services.Report
     {
       if (value.HasValue)
       {
-        cell.Value =
-            value.Value;
+        // Truncate to 3 decimal places without rounding
+        decimal truncatedValue =
+            Math.Truncate(value.Value * 1000) / 1000;
+
+        cell.Value = truncatedValue;
 
         cell.Style.NumberFormat.Format =
             "#,##0.000";
@@ -1556,8 +1559,11 @@ namespace AEPW.Application.Services.Report
     {
       if (value.HasValue)
       {
-        cell.Value =
-            value.Value / 100m;
+        // Truncate to 3 decimal places without rounding
+        decimal truncatedValue =
+            Math.Truncate(value.Value * 1000) / 1000;
+
+        cell.Value = truncatedValue / 100m;
 
         cell.Style.NumberFormat.Format =
             "0.000%";

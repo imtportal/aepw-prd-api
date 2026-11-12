@@ -59,12 +59,26 @@ namespace AEPW.Application.Services.Report
       int lastRow = worksheet.LastRowUsed()?.RowNumber() ?? 7;
       int lastColumn = worksheet.LastColumnUsed()?.ColumnNumber() ?? 6;
 
+      //for (int row = 8; row <= lastRow; row++)
+      //{
+      //  for (int column = 5; column <= lastColumn; column++)
+      //  {
+      //    worksheet.Cell(row, column)
+      //        .Style.NumberFormat.Format = "#,##0.000";
+      //  }
+      //}
+
       for (int row = 8; row <= lastRow; row++)
       {
         for (int column = 5; column <= lastColumn; column++)
         {
-          worksheet.Cell(row, column)
-              .Style.NumberFormat.Format = "#,##0.000";
+          var cell = worksheet.Cell(row, column);
+
+          if (cell.TryGetValue<decimal>(out decimal value))
+          {
+            cell.Value = TruncateToThreeDecimals(value);
+            cell.Style.NumberFormat.Format = "#,##0.000";
+          }
         }
       }
 
@@ -354,8 +368,10 @@ namespace AEPW.Application.Services.Report
       if (data.CategoryCode == "MC" &&
           data.Summary != null)
       {
+        //worksheet.Cell(targetRow, 5).Value =
+        //    data.Summary.TotalSinceInception;
         worksheet.Cell(targetRow, 5).Value =
-            data.Summary.TotalSinceInception;
+           TruncateToThreeDecimals(data.Summary.TotalSinceInception);
 
         PopulateYearValues(
             worksheet,
@@ -366,8 +382,11 @@ namespace AEPW.Application.Services.Report
       }
       else
       {
+        //worksheet.Cell(targetRow, 5).Value =
+        //    data.TotalSinceInception;
+
         worksheet.Cell(targetRow, 5).Value =
-            data.TotalSinceInception;
+    TruncateToThreeDecimals(data.TotalSinceInception);
 
         PopulateYearValues(
             worksheet,
@@ -420,8 +439,10 @@ namespace AEPW.Application.Services.Report
           l1Metric.Unit ?? string.Empty;
 
       // E = Total since inception
+      //worksheet.Cell(targetRow, 5).Value =
+      //    l1Metric.TotalSinceInception;
       worksheet.Cell(targetRow, 5).Value =
-          l1Metric.TotalSinceInception;
+    TruncateToThreeDecimals(l1Metric.TotalSinceInception);
 
       // F onward = yearly values
       PopulateYearValues(
@@ -442,11 +463,55 @@ namespace AEPW.Application.Services.Report
     // Previous years = G (7) onward
     // =============================================================
 
+    //private void PopulateYearValues(
+    //    IXLWorksheet worksheet,
+    //    int row,
+    //    List<YearlyValueDto>? yearlyValues,
+    //    List<int> years)
+    //{
+    //  if (years.Count == 0)
+    //  {
+    //    return;
+    //  }
+
+    //  var valuesByYear = yearlyValues?
+    //      .GroupBy(x => x.Year)
+    //      .ToDictionary(
+    //          x => x.Key,
+    //          x => x.First().Value
+    //      ) ?? new Dictionary<int, decimal>();
+
+    //  // Latest year -> F
+    //  int latestYear = years.First();
+
+    //  worksheet.Cell(row, 6).Value =
+    //      valuesByYear.TryGetValue(
+    //          latestYear,
+    //          out var latestValue)
+    //          ? latestValue
+    //          : 0;
+
+    //  // Previous years -> G onward
+    //  var previousYears = years.Skip(1).ToList();
+
+    //  for (int i = 0; i < previousYears.Count; i++)
+    //  {
+    //    int columnNumber = 7 + i;
+
+    //    worksheet.Cell(row, columnNumber).Value =
+    //        valuesByYear.TryGetValue(
+    //            previousYears[i],
+    //            out var value)
+    //            ? value
+    //            : 0;
+    //  }
+    //}
+
     private void PopulateYearValues(
-        IXLWorksheet worksheet,
-        int row,
-        List<YearlyValueDto>? yearlyValues,
-        List<int> years)
+    IXLWorksheet worksheet,
+    int row,
+    List<YearlyValueDto>? yearlyValues,
+    List<int> years)
     {
       if (years.Count == 0)
       {
@@ -463,12 +528,15 @@ namespace AEPW.Application.Services.Report
       // Latest year -> F
       int latestYear = years.First();
 
-      worksheet.Cell(row, 6).Value =
+      decimal latestValue =
           valuesByYear.TryGetValue(
               latestYear,
-              out var latestValue)
-              ? latestValue
-              : 0;
+              out var latest)
+              ? latest
+              : 0m;
+
+      worksheet.Cell(row, 6).Value =
+          TruncateToThreeDecimals(latestValue);
 
       // Previous years -> G onward
       var previousYears = years.Skip(1).ToList();
@@ -477,12 +545,15 @@ namespace AEPW.Application.Services.Report
       {
         int columnNumber = 7 + i;
 
-        worksheet.Cell(row, columnNumber).Value =
+        decimal value =
             valuesByYear.TryGetValue(
                 previousYears[i],
-                out var value)
-                ? value
-                : 0;
+                out var previousValue)
+                ? previousValue
+                : 0m;
+
+        worksheet.Cell(row, columnNumber).Value =
+            TruncateToThreeDecimals(value);
       }
     }
 
@@ -535,6 +606,14 @@ namespace AEPW.Application.Services.Report
           XLAlignmentHorizontalValues.Left;
 
       range.Style.Alignment.WrapText = true;
+    }
+
+    private static decimal TruncateToThreeDecimals(decimal? value)
+    {
+      if (!value.HasValue)
+        return 0m;
+
+      return Math.Truncate(value.Value * 1000m) / 1000m;
     }
   }
 }

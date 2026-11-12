@@ -21,7 +21,7 @@ using System.Text;
 
 namespace AEPW.Application.Services.Sharepoint
 {
-    public class SharepointService: ISharepointService
+    public class SharepointService : ISharepointService
     {
         private readonly GraphServiceClient _graphServiceClient;
         private readonly SharePointSettings _settings;
@@ -46,10 +46,10 @@ namespace AEPW.Application.Services.Sharepoint
                 //Console.WriteLine("_settings.ClientSecret = " + _settings.ClientSecret); 
 
                 _graphServiceClient = new GraphServiceClient(credential, new[] { "https://graph.microsoft.com/.default" });
-  
+
             }
 
-            catch(Exception ex)
+            catch (Exception ex)
             {
 
             }
@@ -63,7 +63,7 @@ namespace AEPW.Application.Services.Sharepoint
             //string fullPath = string.IsNullOrEmpty(parentPath)
             //    ? $"{_configuration["SharepointReviewRootDirectoryUrl"] ?? "https://amicustechnologydev.sharepoint.com/sites/JayDevSite/aepwimtevidencelib"}/{folderName}"
             //    : $"{_configuration["SharepointReviewRootDirectoryUrl"] ?? "https://amicustechnologydev.sharepoint.com/sites/JayDevSite/aepwimtevidencelib"}/{parentPath}/{folderName}";
-            
+
             string fullPath = string.IsNullOrEmpty(parentPath)
                 ? $"{folderName}"
                 //: $"{_configuration["SharepointReviewRootDirectoryUrl"] ?? "https://amicustechnologydev.sharepoint.com/sites/JayDevSite/aepwimtevidencelib"}/{parentPath}/{folderName}";
@@ -118,7 +118,7 @@ namespace AEPW.Application.Services.Sharepoint
         string driveId,
         string parentPath,
         string folderName)
-            {
+        {
             var newFolder = new DriveItem
             {
                 Name = folderName,
@@ -216,7 +216,7 @@ namespace AEPW.Application.Services.Sharepoint
                 string metricParentPath =
                     $"{topicParentPath}/{topic.TopicName}";
 
-                
+
                 foreach (var k in project.L1MetricCodes)
                 {
                     string parentMetricCode = k.Key;
@@ -242,19 +242,19 @@ namespace AEPW.Application.Services.Sharepoint
                                     documentLibrary.Id,
                                     metricParentPath + "/" + parentMetricCode,
                                     (l1MetricCodeObj.MetricCode));
-                       
-                           //if (!String.IsNullOrEmpty(evCode))
-                           //{
-                           //     await CreateFolderIfNotExistsAsync(
-                           //            documentLibrary.Id,
-                           //            metricParentPath + "/" + parentMetricCode + "/" + l1MetricCodeObj.MetricCode,
-                           //            (evCode));
-                           // }
-                           //else
-                           // {
-                            //}
 
-                         
+                        //if (!String.IsNullOrEmpty(evCode))
+                        //{
+                        //     await CreateFolderIfNotExistsAsync(
+                        //            documentLibrary.Id,
+                        //            metricParentPath + "/" + parentMetricCode + "/" + l1MetricCodeObj.MetricCode,
+                        //            (evCode));
+                        // }
+                        //else
+                        // {
+                        //}
+
+
 
                     }
                 }
@@ -297,15 +297,15 @@ namespace AEPW.Application.Services.Sharepoint
 
             }
 
-                // 4. Process Metric Code folders
-                //foreach (string metricCode in topic.TopLevelMetricCodes)
-                //{
-                //    await CreateFolderIfNotExistsAsync(
-                //        documentLibrary.Id,
-                //        metricParentPath,
-                //        metricCode);
-                //}
-            
+            // 4. Process Metric Code folders
+            //foreach (string metricCode in topic.TopLevelMetricCodes)
+            //{
+            //    await CreateFolderIfNotExistsAsync(
+            //        documentLibrary.Id,
+            //        metricParentPath,
+            //        metricCode);
+            //}
+
 
             return quarterFolderUrl;
         }
@@ -328,7 +328,7 @@ namespace AEPW.Application.Services.Sharepoint
                 .Root
                 .ItemWithPath(uploadPath)
                 .Content
-                .PutAsync(stream); 
+                .PutAsync(stream);
 
             //delay here
             //await Task.Delay(5000);
@@ -343,7 +343,7 @@ namespace AEPW.Application.Services.Sharepoint
 
             string fileName = String.Empty;
             string quarterFolderUrl;
-            string driveId = documentLibrary.Id; 
+            string driveId = documentLibrary.Id;
 
             DriveItemCollectionResponse? children = await _graphServiceClient
                 .Drives[driveId]
@@ -351,13 +351,14 @@ namespace AEPW.Application.Services.Sharepoint
                 .ItemWithPath(folderPath)
                 .Children
                 .GetAsync();
-            
+
             try
             {
-                if (children != null) {
+                if (children != null)
+                {
                     foreach (var child in children.Value)
                     {
-                        if(String.IsNullOrEmpty(fileName))
+                        if (String.IsNullOrEmpty(fileName))
                         {
                             fileName = child.Name;
                             break;
@@ -399,17 +400,17 @@ namespace AEPW.Application.Services.Sharepoint
                 .Drives[documentLibrary.Id]
                 .Items[itemId]
                 .DeleteAsync();
- 
+
                 return true;
             }
-            catch(Exception e)
+            catch (Exception e)
             {
                 return false;
             }
-             
+
         }
 
-        public async Task<bool> DeleteFoldersAsync (List<string> folderNames)
+        public async Task<bool> DeleteFoldersAsync(List<string> folderNames)
         {
 
             var documentLibrary = await GetDocumentLibraryAsync();
@@ -423,7 +424,7 @@ namespace AEPW.Application.Services.Sharepoint
 
             try
             {
-                foreach(string folderName in folderNames)
+                foreach (string folderName in folderNames)
                 {
                     await _graphServiceClient
                     .Drives[documentLibrary.Id]
@@ -444,7 +445,7 @@ namespace AEPW.Application.Services.Sharepoint
         }
 
         public async Task<string> DownloadFileAsync(string fileName, string accessToken)
-        { 
+        {
             var documentLibrary = await GetDocumentLibraryAsync();
             //var downloadPath = $"{folderPath}/{fileName}";
             var httpClient = new HttpClient();
@@ -463,7 +464,7 @@ namespace AEPW.Application.Services.Sharepoint
             accessToken = result.AccessToken;
 
             httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-      
+
             string sharePointUrl = fileName;
 
             var encodedUrl = Convert.ToBase64String(
@@ -492,7 +493,7 @@ namespace AEPW.Application.Services.Sharepoint
                 await stream.CopyToAsync(ms);
                 byte[] fileBytes
                     = ms.ToArray();
-                    //= await httpClient.GetByteArrayAsync(sharePointUrl);
+                //= await httpClient.GetByteArrayAsync(sharePointUrl);
                 return Convert.ToBase64String(fileBytes);
             }
         }
@@ -512,7 +513,7 @@ namespace AEPW.Application.Services.Sharepoint
             var site = await _graphServiceClient
                 .Sites[$"{finalSitePath}"]
                 .GetAsync();
-            
+
             if (site == null)
             {
                 throw new Exception("SharePoint site not found.");

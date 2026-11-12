@@ -139,6 +139,7 @@ public static class StoredProcedures
     public const string ApproveRejectReviewMetric = "dbo.uspReviewApproveRejectReviewMetric";
     public const string GetReviewApprovalByMetricCode = "dbo.uspReviewGetReviewApprovalByMetricCode";
     public const string GetApprovalChanges = "dbo.uspReviewStageGetApprovalChanges";
+    public const string DisableReviewStage = "dbo.uspReviewStageDisable";
     public const string UpdateReviewApprovalAssignee = "dbo.uspReviewApprovalUpdateAssignee";
     public const string GetToplevelAggregation = "dbo.uspReviewGetToplevelAggregation";
     public const string RecallTopLevelMetric = "dbo.uspReviewRecallToplevelMetric";
@@ -153,17 +154,20 @@ public static class StoredProcedures
     public const string UpdateReportedLimitAcknowledgedBy = "dbo.uspReviewUpdateReportedLimitAcknowledgedBy";
     public const string GetReviewImpactByReviewId = "dbo.uspReviewGetReviewImpactByReviewId";
     public const string GetCurrentMetricStages = "dbo.uspReviewGetCurrentMetricStages";
-}
+    public const string CheckZeroRawValueBaseline = "dbo.uspReviewZeroRawValueBaselineCheck";
 
-    public static class Metric
-    {
-        public const string GetEvidenceTypeForMetric = "dbo.uspMetricGetEvidenceTypeForMetric";
-    }
+    public const string GetReviewEvidences = "dbo.uspReviewGetReviewEvidences";
+  }
+
+  public static class Metric
+  {
+    public const string GetEvidenceTypeForMetric = "dbo.uspMetricGetEvidenceTypeForMetric";
+  }
 
   public static class EmailNotificationTemplate
   {
     public const string GetEmailNotificationData = "dbo.uspGetEmailNotificationData_NEW";
-    public const string GetAllInterpolationKeywords ="dbo.uspEmailNotificationTemplateGetAllInterpolationKeywords";
+    public const string GetAllInterpolationKeywords = "dbo.uspEmailNotificationTemplateGetAllInterpolationKeywords";
     public const string GetAllEmailNotificationTemplates =
       "dbo.uspEmailNotificationTemplateGetAllEmailNotificationTemplates";
     public const string SaveEmailNotificationTemplate =
@@ -203,6 +207,9 @@ public static class StoredProcedures
     public const string SaveReviewExtractedFields = "dbo.uspSaveEvidenceReviewExtractedFields";
     public const string GetReviewIdByEvidenceId = "dbo.uspEvidenceGetReviewIdByEvidenceId";
     public const string UpdateRawAdjustedValuesForTopMetrics = "dbo.uspUpdateRawAdjustedValuesForTopMetrics";
+    public const string CheckAndFlagDuplicate = "dbo.uspEvidenceCheckAndFlagDuplicate";
+    public const string CheckDuplicatePoNumber = "dbo.uspEvidenceCheckDuplicatePoNumber";
+    public const string GetReportingOnlyByYear     = "dbo.uspEvidenceGetReportingOnlyByYear";
   }
 
   public static class Dashboard
@@ -242,5 +249,7 @@ public static class StoredProcedures
     public const string GetReviewMetricAudit = "dbo.usp_GetReviewMetricAudit";
     public const string GetReviewApprovalAudit = "dbo.usp_GetReviewApprovalAudit";
     public const string GetRestatementAudit = "dbo.usp_GetRestatementAudit";
+    public const string GetEvidenceAudit = "dbo.usp_GetEvidenceAudit";
+    public const string GetEvidenceDetailAudit = "dbo.usp_GetEvidenceDetailAudit";
   }
 }

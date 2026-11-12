@@ -398,10 +398,13 @@ namespace AEPW.Application.Services.Report
     {
       if (value.HasValue)
       {
-        cell.Value = value.Value;
+        // Truncate to 3 decimal places (no rounding)
+        decimal truncatedValue =
+            Math.Truncate(value.Value * 1000m) / 1000m;
 
-        cell.Style.NumberFormat.Format =
-            "#,##0.000";
+        cell.Value = truncatedValue;
+
+        cell.Style.NumberFormat.Format = "#,##0.000";
       }
       else
       {
@@ -549,8 +552,11 @@ namespace AEPW.Application.Services.Report
         {
           var cell = worksheet.Cell(row, column);
 
-          if (cell.Value.IsNumber)
+          if (cell.TryGetValue<decimal>(out decimal value))
           {
+            cell.Value =
+                Math.Truncate(value * 1000m) / 1000m;
+
             cell.Style.NumberFormat.Format = "#,##0.000";
           }
         }

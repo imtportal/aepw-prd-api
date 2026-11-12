@@ -256,6 +256,90 @@ public sealed class EvidenceProcessingRepository : BaseRepository, IEvidenceProc
         }
     }
 
+    public async Task<(bool IsDuplicate, long? DuplicateOfEvidenceId)> CheckAndFlagDuplicateAsync(
+        long evidenceId,
+        long updatedBy,
+        CancellationToken cancellationToken = default)
+    {
+        var (connection, command) = await CreateSpCommandAsync(
+            StoredProcedures.Evidence.CheckAndFlagDuplicate,
+            cancellationToken);
+
+        await using var _ = connection;
+        await using var __ = command;
+
+        command.AddInputParam("@EvidenceId", SqlDbType.BigInt, evidenceId);
+        command.AddInputParam("@UpdatedBy",  SqlDbType.BigInt, updatedBy);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return (false, null);
+        }
+
+        var isDuplicate = reader.GetBoolean(reader.GetOrdinal("IsDuplicate"));
+        var dupOrdinal  = reader.GetOrdinal("DuplicateOfEvidenceId");
+        var duplicateOfEvidenceId = reader.IsDBNull(dupOrdinal) ? (long?)null : reader.GetInt64(dupOrdinal);
+
+        return (isDuplicate, duplicateOfEvidenceId);
+    }
+
+    public async Task<(bool IsDuplicate, long? DuplicateOfEvidenceId, string? MatchedPo)> CheckDuplicatePoNumberAsync(
+        long evidenceId,
+        long updatedBy,
+        CancellationToken cancellationToken = default)
+    {
+        var (connection, command) = await CreateSpCommandAsync(
+            StoredProcedures.Evidence.CheckDuplicatePoNumber,
+            cancellationToken);
+
+        await using var _ = connection;
+        await using var __ = command;
+
+        command.AddInputParam("@EvidenceId", SqlDbType.BigInt, evidenceId);
+        command.AddInputParam("@UpdatedBy",  SqlDbType.BigInt, updatedBy);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return (false, null, null);
+        }
+
+        var isDuplicate = reader.GetBoolean(reader.GetOrdinal("IsDuplicate"));
+        var dupOrdinal  = reader.GetOrdinal("DuplicateOfEvidenceId");
+        var duplicateOfEvidenceId = reader.IsDBNull(dupOrdinal) ? (long?)null : reader.GetInt64(dupOrdinal);
+        var poOrdinal   = reader.GetOrdinal("MatchedPo");
+        var matchedPo   = reader.IsDBNull(poOrdinal) ? null : reader.GetString(poOrdinal);
+
+        return (isDuplicate, duplicateOfEvidenceId, matchedPo);
+    }
+
+    public async Task<bool> GetReportingOnlyByYearAsync(
+        long evidenceId,
+        CancellationToken cancellationToken = default)
+    {
+        var (connection, command) = await CreateSpCommandAsync(
+            StoredProcedures.Evidence.GetReportingOnlyByYear,
+            cancellationToken);
+
+        await using var _ = connection;
+        await using var __ = command;
+
+        command.AddInputParam("@EvidenceId", SqlDbType.BigInt, evidenceId);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            return false;
+        }
+
+        // SP returns a single row with a single column (INT/BIT): 1 = year-only, 0 = normal.
+        return !reader.IsDBNull(0) && reader.GetInt32(0) == 1;
+    }
+
     public async Task<long?> GetReviewIdByEvidenceIdAsync(
         long evidenceId,
         CancellationToken cancellationToken = default)

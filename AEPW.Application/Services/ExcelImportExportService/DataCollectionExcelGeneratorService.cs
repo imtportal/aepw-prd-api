@@ -3,7 +3,9 @@ using AEPW.Application.Interfaces.Services.AzureBlobService;
 using AEPW.Application.Interfaces.Services.ExcelImportExportService;
 using ClosedXML.Excel;
 using DocumentFormat.OpenXml.Spreadsheet;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Graph.Models;
 using System.Text.RegularExpressions;
 
 namespace AEPW.Application.Services.Services
@@ -12,26 +14,29 @@ namespace AEPW.Application.Services.Services
     {
         IAzureBlobService _azureBlobService;
         IConfiguration _configuration;
-        public DataCollectionExcelGeneratorService(IAzureBlobService azureBlobService, IConfiguration configuration)
+        IWebHostEnvironment _environment;
+        public DataCollectionExcelGeneratorService(IAzureBlobService azureBlobService, IConfiguration configuration, IWebHostEnvironment environment)
         {
             _azureBlobService = azureBlobService;
             _configuration = configuration;
+            _environment = environment;
         }
 
         public async Task<byte[]> GenerateWorkbook(List<ReviewExcelExportDto> rows, Dictionary<string, bool> metricCodesMap, string valorisationTypeNames)
         {
 
-            //var templatePath = Path.Combine(
-            //    Directory.GetCurrentDirectory(),
-            //    "Templates",
-            //    "AEPWTemp.xlsx"
-            //);
+            var templatePath = Path.Combine(
+                _environment.ContentRootPath,
+                "Templates",
+                "DataCollection",
+                "AEPWTemp.xlsx"
+            );
 
 
-            string containerName = _configuration["DataCollectionTemplate:ContainerName"];
-            string fileName = "AEPWTemp.xlsx";
-            Stream templatePath = await _azureBlobService.GetFileAsync(containerName, fileName);
-             
+            //string containerName = _configuration["DataCollectionTemplate:ContainerName"];
+            //string fileName = "AEPWTemp.xlsx";
+            //Stream templatePath = await _azureBlobService.GetFileAsync(containerName, fileName);
+
             if (!rows.Any())
                 throw new Exception("No review data found.");
 
@@ -407,7 +412,7 @@ namespace AEPW.Application.Services.Services
                     var numericCell = ws.Cell(metricStartRow + 1, 5);
 
                     numericCell.Value = "0";
-                    numericCell.Style.NumberFormat.Format = "#,##0";
+                    numericCell.Style.NumberFormat.NumberFormatId = 3;
 
                     numericCell.Style.Alignment.Horizontal =
                         XLAlignmentHorizontalValues.Center;
@@ -701,7 +706,7 @@ namespace AEPW.Application.Services.Services
 
                             var l2NumericCell = ws.Cell(l2DataRow, 5);
                             
-                            l2NumericCell.Style.NumberFormat.Format = "#,##0";
+                            l2NumericCell.Style.NumberFormat.NumberFormatId = 3;
 
                             var numericValidation = l2NumericCell.CreateDataValidation();
 
@@ -881,9 +886,9 @@ namespace AEPW.Application.Services.Services
                                 $"=IF(COUNT(E{firstL2Row}:E{lastSubMetricRow})=0," +
                                 $"0," + 
                                 $"SUM(E{firstL2Row}:E{lastSubMetricRow}))";
-                            l1ValueCell.Style.NumberFormat.Format = "#,##0";
+                            l1ValueCell.Style.NumberFormat.NumberFormatId = 3;
                             //l1ValueCell.Style.NumberFormat.Format =
-                                //"General";
+                            //"General";
 
                             l1ValueCell.Style.Alignment.Horizontal =
                                 XLAlignmentHorizontalValues.Center;

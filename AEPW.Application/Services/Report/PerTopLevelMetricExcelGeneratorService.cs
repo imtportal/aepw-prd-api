@@ -631,20 +631,26 @@ namespace AEPW.Application.Services.Report
       var annual =
           yearlyData.OriginalData?.Total;
 
-      if (annual.HasValue)
-      {
-        worksheet.Cell(
-            row,
-            startColumn)
-            .Value = annual.Value;
-      }
-      else
-      {
-        worksheet.Cell(
-            row,
-            startColumn)
-            .Clear();
-      }
+      //if (annual.HasValue)
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn)
+      //      .Value = annual.Value;
+      //}
+      //else
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn)
+      //      .Clear();
+      //}
+
+      SetDecimalValue(
+    worksheet,
+    row,
+    startColumn,
+    annual);
 
 
       // =========================================================
@@ -654,28 +660,34 @@ namespace AEPW.Application.Services.Report
       // Therefore we use the current metric value.
       // =========================================================
 
-      if (yearlyData.EvidenceRating.HasValue)
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 1)
-            .Value =
-            yearlyData.EvidenceRating.Value / 100m;
+      //if (yearlyData.EvidenceRating.HasValue)
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 1)
+      //      .Value =
+      //      yearlyData.EvidenceRating.Value / 100m;
 
-        worksheet.Cell(
-            row,
-            startColumn + 1)
-            .Style
-            .NumberFormat
-            .Format = "0.000%";
-      }
-      else
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 1)
-            .Clear();
-      }
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 1)
+      //      .Style
+      //      .NumberFormat
+      //      .Format = "0.000%";
+      //}
+      //else
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 1)
+      //      .Clear();
+      //}
+
+      SetPercentageValue(
+    worksheet,
+    row,
+    startColumn + 1,
+    yearlyData.EvidenceRating);
 
 
       // =========================================================
@@ -685,22 +697,26 @@ namespace AEPW.Application.Services.Report
       var riskAdjusted =
           yearlyData.RiskAdjustedData?.Total;
 
-      if (riskAdjusted.HasValue)
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 2)
-            .Value =
-            riskAdjusted.Value;
-      }
-      else
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 2)
-            .Clear();
-      }
-
+      //if (riskAdjusted.HasValue)
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 2)
+      //      .Value =
+      //      riskAdjusted.Value;
+      //}
+      //else
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 2)
+      //      .Clear();
+      //}
+      SetDecimalValue(
+    worksheet,
+    row,
+    startColumn + 2,
+    riskAdjusted);
 
       // =========================================================
       // CONTRIBUTION %
@@ -708,28 +724,33 @@ namespace AEPW.Application.Services.Report
       // Current DTO contains this at metric level.
       // =========================================================
 
-      if (yearlyData.ContributionPercentage.HasValue)
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 3)
-            .Value =
-            yearlyData.ContributionPercentage.Value / 100m;
+      //if (yearlyData.ContributionPercentage.HasValue)
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 3)
+      //      .Value =
+      //      yearlyData.ContributionPercentage.Value / 100m;
 
-        worksheet.Cell(
-            row,
-            startColumn + 3)
-            .Style
-            .NumberFormat
-            .Format = "0.000%";
-      }
-      else
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 3)
-            .Clear();
-      }
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 3)
+      //      .Style
+      //      .NumberFormat
+      //      .Format = "0.000%";
+      //}
+      //else
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 3)
+      //      .Clear();
+      //}
+      SetPercentageValue(
+        worksheet,
+        row,
+        startColumn + 3,
+        yearlyData.ContributionPercentage);
 
 
       // =========================================================
@@ -764,21 +785,26 @@ namespace AEPW.Application.Services.Report
       // BASELINE
       // =========================================================
 
-      if (yearlyData.Baseline.HasValue)
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 12)
-            .Value =
-            yearlyData.Baseline.Value;
-      }
-      else
-      {
-        worksheet.Cell(
-            row,
-            startColumn + 12)
-            .Clear();
-      }
+      //if (yearlyData.Baseline.HasValue)
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 12)
+      //      .Value =
+      //      yearlyData.Baseline.Value;
+      //}
+      //else
+      //{
+      //  worksheet.Cell(
+      //      row,
+      //      startColumn + 12)
+      //      .Clear();
+      //}
+      SetDecimalValue(
+    worksheet,
+    row,
+    startColumn + 12,
+    yearlyData.Baseline);
 
       ApplyMetricNumberFormats(
     worksheet,
@@ -838,7 +864,11 @@ namespace AEPW.Application.Services.Report
 
       if (value.HasValue)
       {
-        cell.Value = value.Value;
+        // Truncate to 3 decimal places without rounding
+        decimal truncatedValue =
+        Math.Truncate(value.Value * 1000) / 1000;
+
+        cell.Value = truncatedValue;
 
         cell.Style.NumberFormat.Format = "#,##0.000";
       }
@@ -1364,28 +1394,67 @@ namespace AEPW.Application.Services.Report
 
 
     private void ApplyMetricNumberFormats(
-        IXLWorksheet worksheet,
-        int row,
-        int startColumn)
+     IXLWorksheet worksheet,
+     int row,
+     int startColumn)
     {
       // Annual
-      worksheet.Cell(row, startColumn)
-          .Style.NumberFormat.Format = "#,##0.000";
+      ApplyTruncatedNumberFormat(
+          worksheet.Cell(row, startColumn));
 
       // Risk Adjusted Annual
-      worksheet.Cell(row, startColumn + 2)
-          .Style.NumberFormat.Format = "#,##0.000";
+      ApplyTruncatedNumberFormat(
+          worksheet.Cell(row, startColumn + 2));
 
       // Original Q1-Q4 and Risk Adjusted Q1-Q4
       for (int offset = 4; offset <= 11; offset++)
       {
-        worksheet.Cell(row, startColumn + offset)
-            .Style.NumberFormat.Format = "#,##0.000";
+        ApplyTruncatedNumberFormat(
+            worksheet.Cell(row, startColumn + offset));
       }
 
       // Baseline
-      worksheet.Cell(row, startColumn + 12)
-          .Style.NumberFormat.Format = "#,##0.000";
+      ApplyTruncatedNumberFormat(
+          worksheet.Cell(row, startColumn + 12));
+    }
+
+    private static void ApplyTruncatedNumberFormat(IXLCell cell)
+    {
+      if (cell.TryGetValue<decimal>(out decimal value))
+      {
+        cell.Value =
+            Math.Truncate(value * 1000m) / 1000m;
+      }
+
+      cell.Style.NumberFormat.Format = "#,##0.000";
+    }
+
+    private void SetPercentageValue(
+    IXLWorksheet worksheet,
+    int row,
+    int column,
+    decimal? value)
+    {
+      var cell = worksheet.Cell(row, column);
+
+      if (value.HasValue)
+      {
+        // Truncate percentage to 3 decimal places (without rounding)
+        decimal truncatedValue =
+            Math.Truncate(value.Value * 1000m) / 1000m;
+
+        // Convert percentage to Excel percentage format
+        cell.Value = truncatedValue / 100m;
+
+        cell.Style.NumberFormat.Format = "0.000%";
+
+        cell.Style.Alignment.Horizontal =
+            XLAlignmentHorizontalValues.Right;
+      }
+      else
+      {
+        cell.Clear();
+      }
     }
 
   }

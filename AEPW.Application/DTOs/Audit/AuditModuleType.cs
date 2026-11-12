@@ -7,5 +7,6 @@ public enum AuditModuleType
     ImpactMaster = 3,
     ReviewLifecycle = 4,
     ReviewApproval = 5,
-    Restatement = 6
+    Restatement = 6,
+    Evidence = 7
 }

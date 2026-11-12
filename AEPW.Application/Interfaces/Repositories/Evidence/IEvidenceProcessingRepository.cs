@@ -80,6 +80,38 @@ public interface IEvidenceProcessingRepository
         long updatedBy,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Checks whether <paramref name="evidenceId"/> is a duplicate of an earlier upload in the
+    /// same project+period (matched by FileHash). When a duplicate is detected the SP also sets
+    /// Evidence.IsDuplicate=1 and Evidence.DuplicateOfEvidenceId on the row. A null/empty
+    /// FileHash always returns IsDuplicate=false (processed normally).
+    /// </summary>
+    Task<(bool IsDuplicate, long? DuplicateOfEvidenceId)> CheckAndFlagDuplicateAsync(
+        long evidenceId,
+        long updatedBy,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks whether the extracted PO number for <paramref name="evidenceId"/> matches one
+    /// already saved under the same Review + TLM scope. Must be called AFTER
+    /// <see cref="SaveDetailsAsync"/> so the PO value is in EvidenceDetail. When a duplicate
+    /// is detected the SP also sets Evidence.IsDuplicate=1 and Evidence.DuplicateOfEvidenceId.
+    /// Evidence types with no IsDuplicateCheckKey field return IsDuplicate=false.
+    /// </summary>
+    Task<(bool IsDuplicate, long? DuplicateOfEvidenceId, string? MatchedPo)> CheckDuplicatePoNumberAsync(
+        long evidenceId,
+        long updatedBy,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns true when the Top-Level Metric owning <paramref name="evidenceId"/> has
+    /// <c>Metric.ReportingOnlyByYear = 1</c>. The flag controls whether a quarter mismatch
+    /// can be overridden by a matching document year. Returns false when not found or 0.
+    /// </summary>
+    Task<bool> GetReportingOnlyByYearAsync(
+        long evidenceId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Resolves the owning ReviewId for an Evidence row, via its ReviewMetric. Returns null when not found.</summary>
     Task<long?> GetReviewIdByEvidenceIdAsync(
         long evidenceId,

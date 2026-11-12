@@ -85,6 +85,28 @@ namespace AEPW.API.Controllers
             return Ok(ApiResponse<bool>.Ok(saved));
         }
 
+        /// <summary>Returns only the status fields of every non-deleted evidence in a review, for refreshing the UI.</summary>
+        [Authorize]
+        [HttpGet("{reviewId:long}/evidences/refresh")]
+        [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<ReviewEvidenceStatusDto>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> RefreshReviewEvidences(
+            long reviewId,
+            CancellationToken cancellationToken)
+        {
+            if (!long.TryParse(Request.Headers["userId"].ToString(), out var userId))
+            {
+                return BadRequest(ApiResponse<object>.Fail("Invalid UserId"));
+            }
+
+            var response = await _reviewService.GetReviewEvidenceStatusesAsync(
+                reviewId,
+                userId,
+                cancellationToken);
+
+            return Ok(ApiResponse<IReadOnlyList<ReviewEvidenceStatusDto>>.Ok(response));
+        }
+
         [HttpGet("GetReviewById/{reviewId}")]
         public async Task<IActionResult> GetReviewById(string reviewId)
         {
@@ -99,7 +121,8 @@ namespace AEPW.API.Controllers
                 {
                     stage = int.Parse(Request.Headers["stage"]);
                 }
-            }catch
+            }
+            catch
             {
 
             }
@@ -212,6 +235,23 @@ namespace AEPW.API.Controllers
                 cancellationToken);
 
             return Ok(ApiResponse<ReviewApprovalChangesPreviewDto>.Ok(response));
+        }
+
+        [HttpPost("DisableReviewStage")]
+        [ProducesResponseType(typeof(ApiResponse<int>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> DisableReviewStage(
+            [FromBody] ReviewStageDisableRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            if (request is null || string.IsNullOrWhiteSpace(request.StageCodesJson) || request.UserId <= 0)
+            {
+                return BadRequest(ApiResponse<object>.Fail("StageCodesJson and UserId are required."));
+            }
+
+            int affectedMetricCount = await _reviewService.DisableReviewStageAsync(request, cancellationToken);
+
+            return Ok(ApiResponse<int>.Ok(affectedMetricCount, "Review stage(s) disabled successfully."));
         }
 
         [HttpPost("SaveRiskAdjustmentAction/{reviewId}/{userId}")]
@@ -372,7 +412,7 @@ namespace AEPW.API.Controllers
                 {
                     quarter = long.Parse(qtrStr);
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     quarter = null;
                 }
@@ -392,7 +432,7 @@ namespace AEPW.API.Controllers
             string base64 = "";
             return Ok(ApiResponse<List<NewReviewsDto>>.Ok(reviewComments));
         }
-    
+
         //import logic
         [HttpPost("{reviewId}/upload")]
         public async Task<IActionResult> UploadExcel(long reviewId, IFormFile file)
@@ -420,7 +460,7 @@ namespace AEPW.API.Controllers
                 return Ok(result);
             }
 
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return BadRequest();
             }
@@ -439,7 +479,7 @@ namespace AEPW.API.Controllers
                 return Ok(result);
             }
 
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return BadRequest();
             }
@@ -448,6 +488,7 @@ namespace AEPW.API.Controllers
 
 
         [HttpPost("AddReviewMetricEvidence/{reviewId}/{metricId}")]
+        [DisableRequestSizeLimit]
         public async Task<IActionResult> AddReviewMetricEvidence(long? reviewId, long? metricId, List<IFormFile> files)
         {
             long? userId = null;
@@ -501,7 +542,7 @@ namespace AEPW.API.Controllers
             }
 
 
-            var result = await _reviewService.DeleteReviewMetricEvidence(itemId, (long) userId);
+            var result = await _reviewService.DeleteReviewMetricEvidence(itemId, (long)userId);
 
             return Ok(result);
         }
@@ -681,8 +722,8 @@ namespace AEPW.API.Controllers
             string status = Request.Headers["status"].ToString();
             string impactName = Request.Headers["impactName"].ToString();
 
-            
-            List <LaunchableProjectDto> projects = await _reviewService.GetImpactsWithActiveReviews(pageNo, skippedRows, itemsPerPage, quarter, status, impactName);
+
+            List<LaunchableProjectDto> projects = await _reviewService.GetImpactsWithActiveReviews(pageNo, skippedRows, itemsPerPage, quarter, status, impactName);
             return Ok(ApiResponse<List<LaunchableProjectDto>>.Ok(projects));
         }
 
@@ -695,9 +736,9 @@ namespace AEPW.API.Controllers
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(long.Parse)
                 .ToList();
- 
 
-            List <ApiResponse<long>> result_data = await _reviewService.DeleteReviewByIds(ReviewIds, userId);
+
+            List<ApiResponse<long>> result_data = await _reviewService.DeleteReviewByIds(ReviewIds, userId);
 
             ApiResponse<List<ApiResponse<long>>> result = new ApiResponse<List<ApiResponse<long>>>() { Data = result_data };
 
@@ -714,9 +755,9 @@ namespace AEPW.API.Controllers
                 .Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Select(long.Parse)
                 .ToList();
- 
 
-            List <ApiResponse<long>> result_data = await _reviewService.DeleteReviewByIds(ReviewIds, userId);
+
+            List<ApiResponse<long>> result_data = await _reviewService.DeleteReviewByIds(ReviewIds, userId);
 
             ApiResponse<List<ApiResponse<long>>> result = new ApiResponse<List<ApiResponse<long>>>() { Data = result_data };
 
@@ -745,7 +786,7 @@ namespace AEPW.API.Controllers
                 valorisationTypeId = int.Parse(Request.Headers["valorisationTypeId"]);
 
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
                 return BadRequest(ex.Message);
             }
@@ -768,7 +809,7 @@ namespace AEPW.API.Controllers
                 userId = long.Parse(Request.Headers["userId"]);
 
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
                 return BadRequest(ex.Message);
             }
@@ -777,7 +818,7 @@ namespace AEPW.API.Controllers
             {
                 metricId = long.Parse(Request.Headers["metricID"].ToString());
             }
-            catch(Exception e) { metricId = null; }
+            catch (Exception e) { metricId = null; }
 
             List<ApiResponse<int?>> data = await _reviewService.UpdateReportedLimitAcknowledgedBy(reviewId, metricCode, userId, metricId);
             ApiResponse<List<ApiResponse<int?>>> result = new ApiResponse<List<ApiResponse<int?>>>() { Data = data };
@@ -807,6 +848,17 @@ namespace AEPW.API.Controllers
 
             var result = await _reviewService.GetCurrentMetricStages(ids, stageId, metricId);
             return Ok(ApiResponse<List<Dictionary<string, object?>>>.Ok(result));
+        }
+
+
+        [HttpGet("CheckZeroRawValueBaseline/{reviewId}")]
+        public async Task<IActionResult> CheckZeroRawValueBaseline(long reviewId)
+        {
+             
+            List<ZeroRawValueBaselineCheckDTO> projects = await _reviewService.CheckZeroRawValueBaseline(reviewId);
+            return Ok(ApiResponse<List<ZeroRawValueBaselineCheckDTO>>.Ok(projects));
+
+
         }
 
     }

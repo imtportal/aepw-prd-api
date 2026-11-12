@@ -41,6 +41,9 @@ namespace AEPW.Application.Interfaces.Services.Review
         Task<ReviewApprovalChangesPreviewDto> GetApprovalChangesAsync(
             IReadOnlyList<ReviewStageApprovalChangeRequestDto> stageChanges,
             CancellationToken cancellationToken = default);
+        Task<int> DisableReviewStageAsync(
+            ReviewStageDisableRequestDto request,
+            CancellationToken cancellationToken = default);
         Task<bool> UpdateReviewApprovalAssignee(UpdateReviewApprovalAssigneeDto input);
 
         Task<List<TopLevelMetricAggregationDto>> GetToplevelAggregation(string topicName, string periodCode, string applicablestages, long userId);
@@ -61,5 +64,10 @@ namespace AEPW.Application.Interfaces.Services.Review
         Task<List<ApiResponse<int?>>> UpdateReportedLimitAcknowledgedBy(long reviewId, string metricCode, long userId, long? metricId);
         public void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId);
         Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId);
+        Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId);
+        Task<IReadOnlyList<ReviewEvidenceStatusDto>> GetReviewEvidenceStatusesAsync(
+            long reviewId,
+            long userId,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -15,6 +15,10 @@ namespace AEPW.Domain.Models.Sharepoint
         //public string SiteUrl { get; set; } = string.Empty;
         //public string SiteId { get; set; } = string.Empty;
         public string DocumentLibrary { get; set; } = string.Empty;
+        public string DownloadClientSecret { get; set; } = string.Empty;
+        public string DownloadTenantId { get; set; } = string.Empty;
+
+        
 
         public string FolderPath { get; set; } = string.Empty;
     }

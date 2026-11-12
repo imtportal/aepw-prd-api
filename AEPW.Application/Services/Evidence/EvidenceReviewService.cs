@@ -441,17 +441,18 @@ public sealed class EvidenceReviewService : IEvidenceReviewService
     }
 
     /// <summary>
-    /// Averages the per-field ConfidenceScore across all extracted fields — scalar fields and
-    /// line items — ignoring nulls. Returns null when no field carries a confidence value.
-    /// Rounded to 2 decimal places.
+    /// Averages the per-field ConfidenceScore across fields whose value is present (non-null,
+    /// non-whitespace). Fields without a value are excluded from both the numerator and the
+    /// denominator, regardless of whatever confidence number they carry. Returns null when no
+    /// value-present field has a confidence score. Rounded to 2 decimal places.
     /// </summary>
     private static double? ComputeAverageConfidence(EvidenceReviewData data)
     {
         var confidences = data.ScalarFields
-            .Where(f => f.ConfidenceScore.HasValue)
+            .Where(f => !string.IsNullOrWhiteSpace(f.Value) && f.ConfidenceScore.HasValue)
             .Select(f => f.ConfidenceScore!.Value)
             .Concat(data.LineItems
-                .Where(li => li.ConfidenceScore.HasValue)
+                .Where(li => !string.IsNullOrWhiteSpace(li.Value) && li.ConfidenceScore.HasValue)
                 .Select(li => li.ConfidenceScore!.Value))
             .ToList();
 

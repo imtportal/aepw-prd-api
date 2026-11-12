@@ -141,6 +141,32 @@ public sealed class AuditRepository : IAuditRepository
                     cancellationToken: cancellationToken);
                 result.AddRange(restatementLogs);
                 break;
+
+            case AuditModuleType.Evidence:
+                var evidenceTask = ExecuteAuditSpAsync(
+                    StoredProcedures.Audit.GetEvidenceAudit,
+                    request,
+                    "Evidence",
+                    "Evidence",
+                    includeProgramId: true,
+                    includeProjectId: true,
+                    includeMetricCode: true,
+                    cancellationToken: cancellationToken);
+
+                var evidenceDetailTask = ExecuteAuditSpAsync(
+                    StoredProcedures.Audit.GetEvidenceDetailAudit,
+                    request,
+                    "Evidence",
+                    "EvidenceDetail",
+                    includeProgramId: true,
+                    includeProjectId: true,
+                    includeMetricCode: true,
+                    cancellationToken: cancellationToken);
+
+                var evidenceResults = await Task.WhenAll(evidenceTask, evidenceDetailTask);
+                result.AddRange(evidenceResults[0]);
+                result.AddRange(evidenceResults[1]);
+                break;
         }
 
         // Sort all results by ChangedOn descending (required for dual-SP merge correctness)
@@ -272,13 +298,14 @@ public sealed class AuditRepository : IAuditRepository
                     recordTitle = code ?? name;
                 }
             }
-            else if (moduleName == "Review Lifecycle" || moduleName == "Review Approval" || moduleName == "Restatement")
+            else if (moduleName == "Review Lifecycle" || moduleName == "Review Approval" || moduleName == "Restatement" || moduleName == "Evidence")
             {
                 string? stageName = GetColumnValue("StageName");
                 string? reviewId = GetColumnValue("ReviewId");
                 string? periodCode = GetColumnValue("PeriodCode") ?? GetColumnValue("ReviewPeriod");
                 string? metricName = GetColumnValue("MetricName");
                 string? metricCode = GetColumnValue("MetricCode");
+                string? fileName = GetColumnValue("FileName");
 
                 // Period tag in brackets, e.g. " [2024-Q1]"
                 string periodTag = !string.IsNullOrEmpty(periodCode) ? $" [{periodCode}]" : "";
@@ -317,11 +344,17 @@ public sealed class AuditRepository : IAuditRepository
                 if (!string.IsNullOrEmpty(metricCode)) details.Add(metricCode);
                 else if (!string.IsNullOrEmpty(metricName)) details.Add(metricName);
 
+                if (!string.IsNullOrEmpty(fileName)) details.Add(fileName);
+
                 string detailSuffix = details.Count > 0 ? $" ({string.Join(" - ", details)})" : "";
 
                 if (!string.IsNullOrEmpty(impactMasterId))
                 {
                     recordTitle = $"IM-{impactMasterId}{periodTag}{detailSuffix}";
+                }
+                else if (!string.IsNullOrEmpty(fileName))
+                {
+                    recordTitle = fileName;
                 }
                 else
                 {

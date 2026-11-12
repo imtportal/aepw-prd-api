@@ -1030,16 +1030,21 @@ namespace AEPW.Application.Services.Report
     // ============================================================
 
     private void SetDecimalValue(
-        IXLWorksheet worksheet,
-        int row,
-        int column,
-        decimal? value)
+    IXLWorksheet worksheet,
+    int row,
+    int column,
+    decimal? value)
     {
       var cell = worksheet.Cell(row, column);
 
       if (value.HasValue)
       {
-        cell.Value = value.Value;
+        // Truncate to 3 decimal places without rounding
+        decimal truncatedValue =
+            Math.Truncate(value.Value * 1000m) / 1000m;
+
+        cell.Value = truncatedValue;
+
         cell.Style.NumberFormat.Format = "#,##0.000";
       }
       else
@@ -2304,10 +2309,10 @@ namespace AEPW.Application.Services.Report
 
 
     private void ApplyDecimalFormatting(
-        IXLWorksheet worksheet,
-        int firstRow,
-        int lastRow,
-        int lastColumn)
+       IXLWorksheet worksheet,
+       int firstRow,
+       int lastRow,
+       int lastColumn)
     {
       for (int row = firstRow; row <= lastRow; row++)
       {
@@ -2317,9 +2322,13 @@ namespace AEPW.Application.Services.Report
         {
           var cell = worksheet.Cell(row, column);
 
-          // Every year contains 10 numeric columns:
-          // Reported Q1, Q2, Q3, Q4, Total
-          // Risk-adjusted Q1, Q2, Q3, Q4, Total
+          if (cell.TryGetValue<decimal>(out decimal value))
+          {
+            // Truncate without rounding
+            cell.Value =
+                Math.Truncate(value * 1000m) / 1000m;
+          }
+
           cell.Style.NumberFormat.Format = "#,##0.000";
         }
       }

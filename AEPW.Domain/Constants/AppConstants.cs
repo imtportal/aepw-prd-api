@@ -21,6 +21,9 @@ public static class EvidenceStatuses
 
     /// <summary>Average extraction confidence was below the threshold - needs manual review.</summary>
     public const string NeedsReview = "NEEDSREVIEW";
+
+    /// <summary>File hash matched an earlier upload in the same project+period - agent was skipped.</summary>
+    public const string Duplicate = "DUPLICATE";
 }
 
 /// <summary>

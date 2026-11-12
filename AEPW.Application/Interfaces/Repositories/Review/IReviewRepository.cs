@@ -68,6 +68,11 @@ namespace AEPW.Application.Interfaces.Repositories.Review
             GetApprovalChangesAsync(
                 IReadOnlyList<ReviewStageApprovalChangeRequestDto> stageChanges,
                 CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<ReviewStageDisableNotificationDto>> DisableReviewStageAsync(
+            string stageCodesJson,
+            long userId,
+            bool debug = false,
+            CancellationToken cancellationToken = default);
         Task<long> UpdateReviewApprovalAssignee(UpdateReviewApprovalAssigneeDto input);
         Task<List<TopLevelMetricAggregationDto>> GetToplevelAggregation(string topicName, string periodCode, string applicablestages, long userId);
         Task<List<ProjectLevelAggregationDto>> GetProjectMetricAggregation(string topicName, string periodCode, string applicablestages, long userId);
@@ -83,5 +88,10 @@ namespace AEPW.Application.Interfaces.Repositories.Review
         Task<List<ApiResponse<int?>>> UpdateReportedLimitAcknowledgedBy(long reviewId, string metricCode, long userId, long? metricId);
         Task<List<NewReviewsDto>> GetReviewImpactByReviewId(List<long> reviewIds);
         Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId);
+        Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId);
+        Task<IReadOnlyList<ReviewEvidenceStatusDto>> GetReviewEvidenceStatusesAsync(
+            long reviewId,
+            long userId,
+            CancellationToken cancellationToken = default);
     }
 }
