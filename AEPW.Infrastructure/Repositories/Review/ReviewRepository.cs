@@ -2989,9 +2989,9 @@ namespace AEPW.Infrastructure.Repositories.Review
         public async Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId)
         {
             List<ZeroRawValueBaselineCheckDTO> result = new List<ZeroRawValueBaselineCheckDTO>();
-             await using var connection =
-                await _sqlConnectionFactory
-                    .CreateOpenConnectionAsync();
+            await using var connection =
+               await _sqlConnectionFactory
+                   .CreateOpenConnectionAsync();
 
             await using var command = new SqlCommand(
                 StoredProcedures.Review.CheckZeroRawValueBaseline,
@@ -3022,7 +3022,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                             RawValue = row.Field<decimal?>("RawValue") == null ? 0 : row.Field<decimal?>("RawValue"),
                             BaselinePct = row.Field<decimal?>("BaselinePct") == null ? 0 : row.Field<decimal?>("BaselinePct"),
                             PromptMessage = row.Field<string?>("PromptMessage") ?? String.Empty,
-                        });                    
+                        });
                     }
                 }
 
@@ -3119,7 +3119,7 @@ namespace AEPW.Infrastructure.Repositories.Review
             {
                 result.Add(new ReviewEvidenceStatusDto
                 {
-                    EvidenceId = Convert.ToInt64(reader.GetValue(evidenceIdOrdinal)), 
+                    EvidenceId = Convert.ToInt64(reader.GetValue(evidenceIdOrdinal)),
                     EvidenceTypeCode = reader.IsDBNull(evidenceTypeCode) ? null : reader.GetString(evidenceTypeCode),
                     EvidenceTypeDescription = reader.IsDBNull(evidenceTypeDescription) ? null : reader.GetString(evidenceTypeDescription),
 
@@ -3135,5 +3135,48 @@ namespace AEPW.Infrastructure.Repositories.Review
             return result;
         }
 
+        public async Task<List<WeightedConfidenceScorePercentDTO>> GetWeightedConfidencePercent(long reviewId, CancellationToken cancellationToken = default)
+        {
+            List<WeightedConfidenceScorePercentDTO> result = new List<WeightedConfidenceScorePercentDTO>();
+            await using var connection =
+                await _sqlConnectionFactory
+                    .CreateOpenConnectionAsync(cancellationToken);
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.GetWeightedConfidencePercent,
+                connection);
+
+            command.CommandType =
+                System.Data.CommandType.StoredProcedure;
+
+            command.Parameters.AddWithValue("@ReviewId", reviewId);
+
+
+
+            DataSet ds = new DataSet();
+            await Task.Run(() =>
+            {
+                using var adapter = new SqlDataAdapter(command);
+                adapter.Fill(ds);
+         
+
+                DataTable dataTable = ds.Tables[0];
+
+                foreach (DataRow row in dataTable.Rows)
+                {
+                    result.Add(
+                        new WeightedConfidenceScorePercentDTO()
+                        {
+                            MetricCode = row.Field<string>("MetricCode"),
+                            WeightedConfidenceScore = row.Field<decimal?> ("WeightedConfidenceScore"),
+                            WeightedConfidencePercent = row.Field<decimal?> ("WeightedConfidencePercent"),
+                        }    
+                    );
+                }
+
+            });
+
+            return result;
+        }
     }
 }

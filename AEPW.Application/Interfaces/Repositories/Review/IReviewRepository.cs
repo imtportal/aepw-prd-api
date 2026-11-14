@@ -93,5 +93,8 @@ namespace AEPW.Application.Interfaces.Repositories.Review
             long reviewId,
             long userId,
             CancellationToken cancellationToken = default);
+        Task<List<WeightedConfidenceScorePercentDTO>> GetWeightedConfidencePercent(
+            long reviewId, 
+            CancellationToken cancellationToken = default);
     }
 }

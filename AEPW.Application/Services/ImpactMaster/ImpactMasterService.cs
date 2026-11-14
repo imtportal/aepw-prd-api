@@ -33,9 +33,12 @@ namespace AEPW.Application.Services.ImpactMaster
 
         public async Task<ImpactMasterDetailDto?> GetImpactMasterByIdAsync(
             long impactMasterId,
+            long userId,
             CancellationToken cancellationToken = default)
         {
-            return await _impactMasterRepository.GetImpactMasterByIdAsync(impactMasterId, cancellationToken);
+            return await _impactMasterRepository.GetImpactMasterByIdAsync(impactMasterId,
+                userId,
+                cancellationToken);
         }
 
         public async Task<List<long>> GetReviewIds(

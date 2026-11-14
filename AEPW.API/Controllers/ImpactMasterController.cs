@@ -32,9 +32,11 @@ namespace AEPW.API.Controllers
         [HttpGet("{id:long}")]
         public async Task<IActionResult> GetImpactMasterById(
             long id,
+             [FromQuery] long userId,
             CancellationToken cancellationToken)
         {
-            var result = await _impactMasterService.GetImpactMasterByIdAsync(id, cancellationToken);
+            var result = await _impactMasterService.GetImpactMasterByIdAsync(
+     id, userId, cancellationToken);
 
             if (result is null)
                 return NotFound(ApiResponse<object>.Fail("Impact Master not found."));

@@ -157,6 +157,7 @@ public static class StoredProcedures
     public const string CheckZeroRawValueBaseline = "dbo.uspReviewZeroRawValueBaselineCheck";
 
     public const string GetReviewEvidences = "dbo.uspReviewGetReviewEvidences";
+    public const string GetWeightedConfidencePercent = "dbo.uspReviewGetWeightedConfidencePercent";
   }
 
   public static class Metric

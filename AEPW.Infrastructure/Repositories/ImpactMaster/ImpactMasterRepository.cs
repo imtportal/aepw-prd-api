@@ -162,6 +162,7 @@ namespace AEPW.Infrastructure.Repositories.ImpactMaster
         //GET BY IMPACT MASTER ID
         public async Task<ImpactMasterDetailDto?> GetImpactMasterByIdAsync(
             long impactMasterId,
+            long userId,
             CancellationToken cancellationToken = default)
         {
             await using var connection =
@@ -173,7 +174,8 @@ namespace AEPW.Infrastructure.Repositories.ImpactMaster
 
             command.CommandType = CommandType.StoredProcedure;
             command.Parameters.Add(new SqlParameter("@ImpactMasterId", SqlDbType.BigInt) { Value = impactMasterId });
-
+            command.Parameters.Add(
+    new SqlParameter("@UserId", SqlDbType.BigInt) { Value = userId });
             await using var reader =
                 await command.ExecuteReaderAsync(cancellationToken);
 
@@ -284,7 +286,8 @@ namespace AEPW.Infrastructure.Repositories.ImpactMaster
                 DataCollectionFolderUrl = reader.IsDBNull(reader.GetOrdinal("DataCollectionFolderUrl"))
           ? null
           : reader["DataCollectionFolderUrl"].ToString(),
-
+                CanSaveProject = reader.GetBoolean(
+    reader.GetOrdinal("CanSaveProject")),
 
 
             };

@@ -5,6 +5,7 @@ namespace AEPW.Application.DTOs.Authorization
         public UserDetailsDto UserDetails { get; set; } = new();
         public List<PageAccessDto> PageAccess { get; set; } = new();
         public List<ActionPermissionDto> ActionPermissions { get; set; } = new();
+        public string SystemRoleName { get; set; } = string.Empty;
     }
 
     public class UserDetailsDto

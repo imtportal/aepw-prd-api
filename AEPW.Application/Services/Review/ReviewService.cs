@@ -975,5 +975,12 @@ namespace AEPW.Application.Services.Review
         {
             return await _reviewRepository.CheckZeroRawValueBaseline(reviewId);
         }
+    
+        public async Task<List<WeightedConfidenceScorePercentDTO>> GetWeightedConfidencePercent(
+            long reviewId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _reviewRepository.GetWeightedConfidencePercent(reviewId);
+        }
     }
 }

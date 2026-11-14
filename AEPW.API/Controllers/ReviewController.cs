@@ -861,5 +861,15 @@ namespace AEPW.API.Controllers
 
         }
 
+        [HttpGet("GetWeightedConfidencePercent/{reviewId}")]
+        public async Task<IActionResult> GetWeightedConfidencePercent(long reviewId)
+        {
+             
+            List<WeightedConfidenceScorePercentDTO> projects = await _reviewService.GetWeightedConfidencePercent(reviewId);
+            return Ok(ApiResponse<List<WeightedConfidenceScorePercentDTO>>.Ok(projects));
+
+
+        }
+
     }
 }

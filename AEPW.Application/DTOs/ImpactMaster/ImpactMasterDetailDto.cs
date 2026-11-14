@@ -84,5 +84,6 @@ namespace AEPW.Application.DTOs.ImpactMaster
         public string? DataCollectionFolderUrl { get; set; }
 
         public List<ImpactMasterCityDto> Cities { get; set; } = [];
+        public bool CanSaveProject { get; set; }
     }
 }

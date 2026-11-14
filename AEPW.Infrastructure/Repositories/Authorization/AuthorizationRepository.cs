@@ -67,6 +67,16 @@ namespace AEPW.Infrastructure.Repositories.Authorization
                 }
             }
 
+            // Result Set 3 (Action Permissions) is not consumed here; skip it to reach Result Set 4.
+            await reader.NextResultAsync(cancellationToken);
+
+            // ── Result Set 4: System Role Name ──
+            if (await reader.NextResultAsync(cancellationToken) &&
+                await reader.ReadAsync(cancellationToken))
+            {
+                loginContext.SystemRoleName = reader["SystemRoleName"]?.ToString() ?? string.Empty;
+            }
+
             return loginContext;
         }
 

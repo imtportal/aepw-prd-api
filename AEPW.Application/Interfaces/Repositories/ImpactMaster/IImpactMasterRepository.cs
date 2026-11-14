@@ -18,6 +18,7 @@ namespace AEPW.Application.Interfaces.Repositories.ImpactMaster
 
         Task<ImpactMasterDetailDto?> GetImpactMasterByIdAsync(
             long impactMasterId,
+             long userId,
             CancellationToken cancellationToken = default);
 
         Task<List<long>> GetReviewIds(

@@ -39,5 +39,8 @@ namespace AEPW.Application.DTOs.Evidence
         public decimal? Contribution { get; set; }
         public string? EvidencedValue { get; set; }
 
+        public decimal? ConfidenceScore { get; set; }
+        public decimal? ConfidencePercent { get; set; }
+
     }
 }
