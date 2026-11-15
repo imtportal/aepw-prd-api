@@ -3170,6 +3170,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                             MetricCode = row.Field<string>("MetricCode"),
                             WeightedConfidenceScore = row.Field<decimal?> ("WeightedConfidenceScore"),
                             WeightedConfidencePercent = row.Field<decimal?> ("WeightedConfidencePercent"),
+                            EvidencedPercent = row.Field<decimal?> ("EvidencedPercent"),
                         }    
                     );
                 }

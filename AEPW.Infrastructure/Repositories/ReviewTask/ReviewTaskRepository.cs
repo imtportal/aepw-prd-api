@@ -70,7 +70,7 @@ public sealed class ReviewTaskRepository : IReviewTaskRepository
                 dataPresentInRows = dataPresentInTable.Rows;
             }
 
-          
+
             foreach (DataRow row in tasksDataTable.Rows)
             {
                 tasks.Add(
@@ -100,8 +100,15 @@ public sealed class ReviewTaskRepository : IReviewTaskRepository
                             : row.Field<DateTime>("UpdatedOnUTC")
                     }
                 );
+
+
+                if (totalRecords == 0)
+                {
+                    totalRecords = row.Field<int>("TotalRecords");
+                }
+
             }
-           
+
 
 
             foreach (DataRow row in dataPresentInTable.Rows)

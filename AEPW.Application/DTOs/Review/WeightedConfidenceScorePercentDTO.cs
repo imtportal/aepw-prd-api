@@ -9,5 +9,6 @@ namespace AEPW.Application.DTOs.Review
         public string MetricCode { get; set; }
         public decimal? WeightedConfidenceScore { get; set; }
         public decimal? WeightedConfidencePercent { get; set; }
+        public decimal? EvidencedPercent { get; set; }
     }
 }
