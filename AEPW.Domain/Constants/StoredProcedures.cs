@@ -25,6 +25,7 @@ public static class StoredProcedures
   public static class ImpactMaster
   {
     public const string GetAll = "dbo.uspImpactMasterGetAllImpactMasters";
+    public const string GetAllForProjectLibrary = "dbo.uspImpactMasterGetAllImpactMastersForProjectLibrary";
     public const string GetById = "dbo.uspImpactMasterGetImpactMasterById";
     public const string GetReviewIds = "dbo.useGetImpactMasterReviewIds";
     public const string Insert = "dbo.uspImpactMasterSaveImpactMaster";

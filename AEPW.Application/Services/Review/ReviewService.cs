@@ -941,6 +941,8 @@ namespace AEPW.Application.Services.Review
                 notification.NewAssigneeId
             });
 
+            await Task.Delay(TimeSpan.FromSeconds(4));
+
             await _serviceBusService.PublishNotificationAsync(notification);
 
             return result;

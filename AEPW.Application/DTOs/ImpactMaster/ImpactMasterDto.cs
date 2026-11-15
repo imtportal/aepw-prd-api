@@ -74,6 +74,7 @@ namespace AEPW.Application.DTOs.ImpactMaster
         public long? CategoryId { get; set; }
 
         public string? MetricCategories { get; set; }
+        public int? IsForProjectLibrary { get; set; }
     }
 
     public sealed class CreateImpactMasterRequestDto

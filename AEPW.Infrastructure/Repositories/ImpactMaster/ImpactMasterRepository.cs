@@ -27,7 +27,7 @@ namespace AEPW.Infrastructure.Repositories.ImpactMaster
                 await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
             await using var command = new SqlCommand(
-                 StoredProcedures.ImpactMaster.GetAll,
+                 request.IsForProjectLibrary.HasValue ? StoredProcedures.ImpactMaster.GetAllForProjectLibrary : StoredProcedures.ImpactMaster.GetAll,
                 connection);
 
             command.CommandType = System.Data.CommandType.StoredProcedure;
