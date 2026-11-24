@@ -599,6 +599,27 @@ namespace AEPW.Application.Services.Review
             return new List<ApiResponse<long>>() { new ApiResponse<long>() { Data = 0, Message = "Some error occured", Success = false } };
         }
 
+        public async Task<List<ApiResponse<long>>> DeleteReviewMetricEvidences(string itemIds, long userId)
+        {
+            List<string> deletedItemIds = new List<string>();
+
+            List<string> itemIdList = itemIds.Split(",").ToList();
+
+            foreach (string itemId in itemIdList) {
+                bool deletionSuccessful = await _sharepointService.DeleteFileAsync(itemId);
+                if (deletionSuccessful)
+                {
+                    deletedItemIds.Add(itemId);
+                    //return await _reviewRepository.DeleteReviewMetricEvidence(itemId, userId);
+                }
+            }
+
+
+            return await _reviewRepository.DeleteReviewMetricEvidences(String.Join(",", deletedItemIds), userId);
+
+            //return new List<ApiResponse<long>>() { new ApiResponse<long>() { Data = 0, Message = "Some error occured", Success = false } };
+        }
+
         public async Task<List<BaselineRemainderDto>> GetBaselineRemainder(long reviewId)
         {
 
@@ -755,6 +776,17 @@ namespace AEPW.Application.Services.Review
             }
 
             return notifications.Count;
+        }
+
+        public async Task<ReviewStageEnableResultDto> EnableReviewStageAsync(
+            ReviewStageEnableRequestDto request,
+            CancellationToken cancellationToken = default)
+        {
+            return await _reviewRepository.EnableReviewStageAsync(
+                request.StageCodesJson,
+                request.UserId,
+                debug: false,
+                cancellationToken);
         }
 
         public async Task<ReviewApprovalChangesPreviewDto> GetApprovalChangesAsync(

@@ -15,9 +15,10 @@ namespace AEPW.Application.DTOs.Report.ProjectsOnly
 
           public List<ProjectsOnlyMetricDto> Metrics { get; set; } = new();
 
-          // ✅ ADD THESE TWO PROPERTIES
           public Dictionary<string, decimal?> OriginalMetrics { get; set; } = new();
 
           public Dictionary<string, decimal?> RiskAdjustedMetrics { get; set; } = new();
-    }
+
+         public Dictionary<string, decimal?> BaselineMetrics { get; set; } = new();
+  }
 }

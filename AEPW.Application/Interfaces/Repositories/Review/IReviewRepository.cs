@@ -61,6 +61,7 @@ namespace AEPW.Application.Interfaces.Repositories.Review
         Task<List<ApiResponse<long>>> SaveReviewMetricEvidences(long? reviewId, long? userId, List<ReviewMetricEvidencesJsonDto>? reviewMetricEvidencesJsonDto);
         Task<List<ApiResponse<string>>> SaveReviewMetricConfig(long reviewId, List<string> metricIds, long userId, string deletedItemIdKeyword);
         Task<List<ApiResponse<long>>> DeleteReviewMetricEvidence(string itemId, long userId);
+        Task<List<ApiResponse<long>>> DeleteReviewMetricEvidences(string itemIds, long userId);
         Task<List<BaselineRemainderDto>> GetBaselineRemainder(long reviewId);
         Task<ReviewStagePromotionResultDto> ApproveRejectReviewMetric(List<ReviewMetricApproveRejectDto> metricActionJSON, long userId);
         Task<List<ReviewApprovalProgressDto>> GetReviewApprovalByMetricCode(long reviewId, string metricCode, long userId);
@@ -69,6 +70,11 @@ namespace AEPW.Application.Interfaces.Repositories.Review
                 IReadOnlyList<ReviewStageApprovalChangeRequestDto> stageChanges,
                 CancellationToken cancellationToken = default);
         Task<IReadOnlyList<ReviewStageDisableNotificationDto>> DisableReviewStageAsync(
+            string stageCodesJson,
+            long userId,
+            bool debug = false,
+            CancellationToken cancellationToken = default);
+        Task<ReviewStageEnableResultDto> EnableReviewStageAsync(
             string stageCodesJson,
             long userId,
             bool debug = false,

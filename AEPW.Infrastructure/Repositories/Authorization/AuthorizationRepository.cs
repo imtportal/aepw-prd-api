@@ -20,7 +20,7 @@ namespace AEPW.Infrastructure.Repositories.Authorization
             Guid azureAdObjectId,
             CancellationToken cancellationToken = default)
         {
-            var loginContext = new LoginContextDto();
+            var loginContext = new LoginContextDto{AzureAdObjectId = azureAdObjectId};
 
             await using var connection =
                 await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);

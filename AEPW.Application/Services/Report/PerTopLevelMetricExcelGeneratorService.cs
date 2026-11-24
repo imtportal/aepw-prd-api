@@ -19,38 +19,18 @@ namespace AEPW.Application.Services.Report
 
     //private const int FirstMetricColumn = 6;   // F
 
-    private const int ReportingYearColumn = 1; // A
-    private const int ImIdColumn = 2;          // B
-    private const int PinColumn = 3;           // C
-    private const int ProjectTitleColumn = 4;  // D
+    private const int ReportingYearColumn = 4; // D
+    private const int ImIdColumn = 1;           // A
+    private const int PinColumn = 2;            // B
+    private const int ProjectTitleColumn = 3;   // C
 
-    private const int FirstMetricColumn = 5;   // E
+    private const int FirstMetricColumn = 5;    // E
 
-    /*
-     * One metric occupies 13 columns:
-     *
-     * +0  Annual
-     * +1  Evidence Rating
-     * +2  Risk Adjusted
-     * +3  % Contribution
-     * +4  Original Q1
-     * +5  Original Q2
-     * +6  Original Q3
-     * +7  Original Q4
-     * +8  Risk Adjusted Q1
-     * +9  Risk Adjusted Q2
-     * +10 Risk Adjusted Q3
-     * +11 Risk Adjusted Q4
-     * +12 Baseline
-     */
+    private const int ColumnsPerMetric = 17;
 
-    private const int ColumnsPerMetric = 13;
-
-    //private const int HeaderRow = 2;
-    //private const int FirstProjectRow = 3;
     private const int HeaderRow = 3;
     private const int FirstProjectRow = 4;
-
+ 
 
     // =========================================================
     // CONSTRUCTOR
@@ -498,26 +478,36 @@ namespace AEPW.Application.Services.Report
         metricRange.Style.Alignment.Horizontal =
             XLAlignmentHorizontalValues.Center;
 
-        // Annual
+        // Original Annual
         worksheet.Column(startColumn).Width = 16;
 
-        // Evidence Rating %
-        worksheet.Column(startColumn + 1).Width = 17;
+        // Baseline Annual
+        worksheet.Column(startColumn + 1).Width = 16;
+
+        // Evidence Rating
+        worksheet.Column(startColumn + 2).Width = 17;
 
         // Risk Adjusted Annual
-        worksheet.Column(startColumn + 2).Width = 18;
+        worksheet.Column(startColumn + 3).Width = 18;
 
-        // Contribution %
-        worksheet.Column(startColumn + 3).Width = 16;
+        // Contribution Percentage
+        worksheet.Column(startColumn + 4).Width = 16;
+
 
         // Original Q1-Q4
-        for (int offset = 4; offset <= 7; offset++)
+        for (int offset = 5; offset <= 8; offset++)
         {
           worksheet.Column(startColumn + offset).Width = 15;
         }
 
+        // Baseline Q1-Q4
+        for (int offset = 9; offset <= 12; offset++)
+        {
+          worksheet.Column(startColumn + offset).Width = 16;
+        }
+
         // Risk Adjusted Q1-Q4
-        for (int offset = 8; offset <= 11; offset++)
+        for (int offset = 13; offset <= 16; offset++)
         {
           worksheet.Column(startColumn + offset).Width = 17;
         }
@@ -603,213 +593,87 @@ namespace AEPW.Application.Services.Report
     // =========================================================
 
     private void PopulateMetricForYear(
-        IXLWorksheet worksheet,
-        int row,
-        PerTopLevelMetricDataDto metric,
-        int startColumn,
-        int year)
+     IXLWorksheet worksheet,
+     int row,
+     PerTopLevelMetricDataDto metric,
+     int startColumn,
+     int year)
     {
-      // ---------------------------------------------------------
-      // Find the requested year's data
-      // ---------------------------------------------------------
-
-      var yearlyData =
-          metric.YearlyData?
-              .FirstOrDefault(
-                  x => x.Year == year);
+      var yearlyData = metric.YearlyData?
+          .FirstOrDefault(x => x.Year == year);
 
       if (yearlyData == null)
-      {
         return;
-      }
 
-
-      // =========================================================
-      // ANNUAL
-      // =========================================================
-
-      var annual =
-          yearlyData.OriginalData?.Total;
-
-      //if (annual.HasValue)
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn)
-      //      .Value = annual.Value;
-      //}
-      //else
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn)
-      //      .Clear();
-      //}
-
+      // +0: Original Annual
       SetDecimalValue(
-    worksheet,
-    row,
-    startColumn,
-    annual);
+          worksheet,
+          row,
+          startColumn,
+          yearlyData.OriginalData?.Total);
 
-
-      // =========================================================
-      // EVIDENCE RATING
-      //
-      // Current DTO contains EvidenceRating at metric level.
-      // Therefore we use the current metric value.
-      // =========================================================
-
-      //if (yearlyData.EvidenceRating.HasValue)
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 1)
-      //      .Value =
-      //      yearlyData.EvidenceRating.Value / 100m;
-
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 1)
-      //      .Style
-      //      .NumberFormat
-      //      .Format = "0.000%";
-      //}
-      //else
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 1)
-      //      .Clear();
-      //}
-
-      SetPercentageValue(
-    worksheet,
-    row,
-    startColumn + 1,
-    yearlyData.EvidenceRating);
-
-
-      // =========================================================
-      // RISK ADJUSTED ANNUAL
-      // =========================================================
-
-      var riskAdjusted =
-          yearlyData.RiskAdjustedData?.Total;
-
-      //if (riskAdjusted.HasValue)
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 2)
-      //      .Value =
-      //      riskAdjusted.Value;
-      //}
-      //else
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 2)
-      //      .Clear();
-      //}
+      // +1: Baseline Annual
       SetDecimalValue(
-    worksheet,
-    row,
-    startColumn + 2,
-    riskAdjusted);
+          worksheet,
+          row,
+          startColumn + 1,
+          yearlyData.BaselineData?.Total);
 
-      // =========================================================
-      // CONTRIBUTION %
-      //
-      // Current DTO contains this at metric level.
-      // =========================================================
-
-      //if (yearlyData.ContributionPercentage.HasValue)
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 3)
-      //      .Value =
-      //      yearlyData.ContributionPercentage.Value / 100m;
-
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 3)
-      //      .Style
-      //      .NumberFormat
-      //      .Format = "0.000%";
-      //}
-      //else
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 3)
-      //      .Clear();
-      //}
+      // +2: Evidence Rating
       SetPercentageValue(
-        worksheet,
-        row,
-        startColumn + 3,
-        yearlyData.ContributionPercentage);
+          worksheet,
+          row,
+          startColumn + 2,
+          yearlyData.EvidenceRating);
 
+      // +3: Risk Adjusted Annual
+      SetDecimalValue(
+          worksheet,
+          row,
+          startColumn + 3,
+          yearlyData.RiskAdjustedData?.Total);
 
-      // =========================================================
-      // ORIGINAL Q1-Q4
-      // =========================================================
+      // +4: Contribution Percentage
+      SetPercentageValue(
+          worksheet,
+          row,
+          startColumn + 4,
+          yearlyData.ContributionPercentage);
 
+      // +5 to +8: Original Q1-Q4
       if (yearlyData.OriginalData != null)
       {
         SetQuarterValues(
             worksheet,
             row,
-            startColumn + 4,
+            startColumn + 5,
             yearlyData.OriginalData);
       }
 
+      // +9 to +12: Baseline Q1-Q4
+      if (yearlyData.BaselineData != null)
+      {
+        SetQuarterValues(
+            worksheet,
+            row,
+            startColumn + 9,
+            yearlyData.BaselineData);
+      }
 
-      // =========================================================
-      // RISK ADJUSTED Q1-Q4
-      // =========================================================
-
+      // +13 to +16: Risk Adjusted Q1-Q4
       if (yearlyData.RiskAdjustedData != null)
       {
         SetQuarterValues(
             worksheet,
             row,
-            startColumn + 8,
+            startColumn + 13,
             yearlyData.RiskAdjustedData);
       }
 
-
-      // =========================================================
-      // BASELINE
-      // =========================================================
-
-      //if (yearlyData.Baseline.HasValue)
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 12)
-      //      .Value =
-      //      yearlyData.Baseline.Value;
-      //}
-      //else
-      //{
-      //  worksheet.Cell(
-      //      row,
-      //      startColumn + 12)
-      //      .Clear();
-      //}
-      SetDecimalValue(
-    worksheet,
-    row,
-    startColumn + 12,
-    yearlyData.Baseline);
-
       ApplyMetricNumberFormats(
-    worksheet,
-    row,
-    startColumn);
+          worksheet,
+          row,
+          startColumn);
     }
 
 
@@ -976,48 +840,28 @@ namespace AEPW.Application.Services.Report
     // =========================================================
 
     private void SetMetricHeader(
-        IXLWorksheet worksheet,
-        int startColumn,
-        string? metricCode)
+       IXLWorksheet worksheet,
+       int startColumn,
+       string? metricCode)
     {
       if (string.IsNullOrWhiteSpace(metricCode))
-      {
         return;
-      }
 
-
-      // Annual
-      worksheet.Cell(
-          HeaderRow,
-          startColumn)
-          .Value =
+      worksheet.Cell(HeaderRow, startColumn).Value =
           $"{metricCode} (Annual)";
 
+      worksheet.Cell(HeaderRow, startColumn + 1).Value =
+          $"{metricCode} Baseline (Annual)";
 
-      // Evidence Rating
-      worksheet.Cell(
-          HeaderRow,
-          startColumn + 1)
-          .Value =
+      worksheet.Cell(HeaderRow, startColumn + 2).Value =
           $"{metricCode} Evidence Rating %";
 
-
-      // Risk Adjusted
-      worksheet.Cell(
-          HeaderRow,
-          startColumn + 2)
-          .Value =
+      worksheet.Cell(HeaderRow, startColumn + 3).Value =
           $"{metricCode} (Risk Adjusted)";
 
-
-      // Contribution
-      worksheet.Cell(
-          HeaderRow,
-          startColumn + 3)
-          .Value =
-          "% contribution";
+      worksheet.Cell(HeaderRow, startColumn + 4).Value =
+          "% Contribution";
     }
-
 
     // =========================================================
     // POPULATE TOTAL / AGGREGATION ROW
@@ -1290,13 +1134,37 @@ namespace AEPW.Application.Services.Report
                           x.OriginalData!.Q4!.Value)
           };
 
+      //var baseline = new PerTopLevelMetricQuarterDataDto
+      //{
+      //  Q1 = aggregation.YearlyData
+      //  .Where(x => x.BaselineData?.Q1.HasValue == true)
+      //  .Sum(x => x.BaselineData!.Q1!.Value),
+
+      //  Q2 = aggregation.YearlyData
+      //  .Where(x => x.BaselineData?.Q2.HasValue == true)
+      //  .Sum(x => x.BaselineData!.Q2!.Value),
+
+      //  Q3 = aggregation.YearlyData
+      //  .Where(x => x.BaselineData?.Q3.HasValue == true)
+      //  .Sum(x => x.BaselineData!.Q3!.Value),
+
+      //  Q4 = aggregation.YearlyData
+      //  .Where(x => x.BaselineData?.Q4.HasValue == true)
+      //  .Sum(x => x.BaselineData!.Q4!.Value)
+      //};
+
+      //SetQuarterValues(
+      //    worksheet,
+      //    row,
+      //    startColumn + 9,
+      //    baseline);
+
 
       SetQuarterValues(
-          worksheet,
-          row,
-          startColumn + 4,
-          original);
-
+        worksheet,
+        row,
+        startColumn + 5,
+        original);
 
       // =========================================================
       // RISK ADJUSTED Q1-Q4
@@ -1336,11 +1204,10 @@ namespace AEPW.Application.Services.Report
 
 
       SetQuarterValues(
-          worksheet,
-          row,
-          startColumn + 8,
-          riskAdjusted);
-
+         worksheet,
+         row,
+         startColumn + 13,
+         riskAdjusted);
 
       // =========================================================
       // BASELINE
@@ -1398,24 +1265,38 @@ namespace AEPW.Application.Services.Report
      int row,
      int startColumn)
     {
-      // Annual
+      // Annual Original
       ApplyTruncatedNumberFormat(
           worksheet.Cell(row, startColumn));
 
+      // Annual Baseline
+      ApplyTruncatedNumberFormat(
+          worksheet.Cell(row, startColumn + 1));
+
       // Risk Adjusted Annual
       ApplyTruncatedNumberFormat(
-          worksheet.Cell(row, startColumn + 2));
+          worksheet.Cell(row, startColumn + 3));
 
-      // Original Q1-Q4 and Risk Adjusted Q1-Q4
-      for (int offset = 4; offset <= 11; offset++)
+      // Original Q1-Q4
+      for (int offset = 5; offset <= 8; offset++)
       {
         ApplyTruncatedNumberFormat(
             worksheet.Cell(row, startColumn + offset));
       }
 
-      // Baseline
-      ApplyTruncatedNumberFormat(
-          worksheet.Cell(row, startColumn + 12));
+      // Baseline Q1-Q4
+      for (int offset = 9; offset <= 12; offset++)
+      {
+        ApplyTruncatedNumberFormat(
+            worksheet.Cell(row, startColumn + offset));
+      }
+
+      // Risk Adjusted Q1-Q4
+      for (int offset = 13; offset <= 16; offset++)
+      {
+        ApplyTruncatedNumberFormat(
+            worksheet.Cell(row, startColumn + offset));
+      }
     }
 
     private static void ApplyTruncatedNumberFormat(IXLCell cell)

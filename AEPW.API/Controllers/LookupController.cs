@@ -1,4 +1,4 @@
-﻿using AEPW.Application.Contracts.Responses;
+using AEPW.Application.Contracts.Responses;
 using AEPW.Application.DTOs.BusinessRoleMapping;
 using AEPW.Application.DTOs.Lookup;
 using AEPW.Application.DTOs.Review;
@@ -91,7 +91,15 @@ public sealed class LookupController : ControllerBase
     }
 
 
-    [HttpGet("funding-recipients")]
+  [HttpGet("toplevel-metrics")]
+  public async Task<IActionResult> GetAllTopLevelMetrics()
+  {
+    var response = await _lookupService.GetAllTopLevelMetricsAsync();
+    return Ok(response);
+  }
+
+
+  [HttpGet("funding-recipients")]
     public async Task<IActionResult> GetAllFundingRecipients()
     {
         var response = await _lookupService.GetAllFundingRecipientsAsync();

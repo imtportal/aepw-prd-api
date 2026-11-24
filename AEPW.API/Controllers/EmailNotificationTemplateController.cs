@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AEPW.API.Controllers;
 
+using Microsoft.AspNetCore.Authorization;
+
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public sealed class EmailNotificationTemplateController : ControllerBase

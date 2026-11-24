@@ -1113,7 +1113,14 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
                   GetDecimal(row, "Q4RiskAdjustedData"),
 
             TotalRiskAdjustedData =
-                  GetDecimal(row, "TotalRiskAdjustedData")
+                  GetDecimal(row, "TotalRiskAdjustedData"),
+
+            Q1BaselineData = GetDecimal(row, "Q1BaselineData"),
+              Q2BaselineData = GetDecimal(row, "Q2BaselineData"),
+              Q3BaselineData = GetDecimal(row, "Q3BaselineData"),
+              Q4BaselineData = GetDecimal(row, "Q4BaselineData"),
+            TotalBaselineData =
+                  GetDecimal(row, "TotalBaselineData"),
           })
           .ToList();
     }
@@ -1328,23 +1335,35 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
 
               ReportedData =
                   new ProjectReportCpmQuarterDataDto
-                      {
-                        Q1 = row.Q1ReportedData,
-                        Q2 = row.Q2ReportedData,
-                        Q3 = row.Q3ReportedData,
-                        Q4 = row.Q4ReportedData,
-                        Total = row.TotalReportedData
-                      },
+                  {
+                    Q1 = row.Q1ReportedData,
+                    Q2 = row.Q2ReportedData,
+                    Q3 = row.Q3ReportedData,
+                    Q4 = row.Q4ReportedData,
+                    Total = row.TotalReportedData
+                  },
 
               RiskAdjustedData =
                   new ProjectReportCpmQuarterDataDto
-                      {
-                        Q1 = row.Q1RiskAdjustedData,
-                        Q2 = row.Q2RiskAdjustedData,
-                        Q3 = row.Q3RiskAdjustedData,
-                        Q4 = row.Q4RiskAdjustedData,
-                        Total = row.TotalRiskAdjustedData
-                      }
+                  {
+                    Q1 = row.Q1RiskAdjustedData,
+                    Q2 = row.Q2RiskAdjustedData,
+                    Q3 = row.Q3RiskAdjustedData,
+                    Q4 = row.Q4RiskAdjustedData,
+                    Total = row.TotalRiskAdjustedData
+                  },
+
+
+
+              BaselineData =
+                  new ProjectReportCpmQuarterDataDto
+                  {
+                    Q1 = row.Q1BaselineData,
+                    Q2 = row.Q2BaselineData,
+                    Q3 = row.Q3BaselineData,
+                    Q4 = row.Q4BaselineData,
+                    Total = row.TotalBaselineData
+                  }
             };
           })
           .ToList();
@@ -1730,6 +1749,19 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
         yearly.OriginalData.Q4 =
             GetNullableDecimal(row, "Q4Raw");
 
+        // Baseline
+        yearly.BaselineData.Q1 =
+            GetNullableDecimal(row, "Q1Baseline");
+
+        yearly.BaselineData.Q2 =
+            GetNullableDecimal(row, "Q2Baseline");
+
+        yearly.BaselineData.Q3 =
+            GetNullableDecimal(row, "Q3Baseline");
+
+        yearly.BaselineData.Q4 =
+            GetNullableDecimal(row, "Q4Baseline");
+
         // Risk adjusted
         yearly.RiskAdjustedData.Q1 =
             GetNullableDecimal(row, "Q1Adjusted");
@@ -1754,13 +1786,20 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
                 row,
                 "AnnualAdjustedValue");
 
+
+        var annualBaseline =
+            GetNullableDecimal(row, "AnnualBaselineValue");
+
         yearly.EvidenceRating = GetNullableDecimal(row, "EvidenceRating");
-        yearly.Baseline = GetNullableDecimal(row, "Baseline");
+
         yearly.ContributionPercentage = GetNullableDecimal(row, "ContributionPercentage");
 
         // Year-specific annual values
         yearly.OriginalData.Total =
             annualRaw;
+
+
+        yearly.BaselineData.Total = annualBaseline;
 
         yearly.RiskAdjustedData.Total =
             annualRiskAdjusted;
@@ -1769,8 +1808,12 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
         metric.Annual =
             annualRaw;
 
+        metric.Baseline = annualBaseline;
+
         metric.RiskAdjusted =
             annualRiskAdjusted;
+
+       
       }
 
       // Sorting
@@ -1956,6 +1999,7 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
     {
       var report = await BuildProjectsOnlyReportAsync(request , cancellationToken);
 
+       Console.WriteLine("Reports" ,report);
 
       var excelBytes = _projectsOnlyExcelGeneratorService
           .GenerateProjectsOnlyExcel(report);
@@ -2141,6 +2185,16 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
                   : Convert.ToDecimal(
                       row["RiskAdjustedMetric"]);
 
+          // -------------------------------------------------
+          // Baseline Metric
+          // -------------------------------------------------
+
+          decimal? baselineValue =
+              row["Baseline"] == DBNull.Value
+                  ? null
+                  : Convert.ToDecimal(
+                      row["Baseline"]);
+
 
           // -------------------------------------------------
           // Dictionaries
@@ -2152,6 +2206,8 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
           project.RiskAdjustedMetrics[metricCode] =
               riskAdjustedValue;
 
+          project.BaselineMetrics[metricCode] =
+    baselineValue;
 
           // -------------------------------------------------
           // Metrics List
@@ -2160,6 +2216,19 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
           project.Metrics.Add(
               new ProjectsOnlyMetricDto
               {
+
+                MetricId =
+            Convert.ToInt32(row["MetricId"]),
+
+                ParentMetricId =
+            row["ParentMetricId"] == DBNull.Value
+                ? null
+                : Convert.ToInt32(row["ParentMetricId"]),
+
+                IsTopLevel =
+            row["IsTopLevel"] != DBNull.Value &&
+            Convert.ToBoolean(row["IsTopLevel"]),
+
                 MetricCode = metricCode,
 
                 MetricName = metricName,
@@ -2174,6 +2243,12 @@ AnnualPortfolioExcelGeneratorService annualPortfolioExcelGeneratorService)
                       new ProjectsOnlyQuarterDataDto
                       {
                         Total = riskAdjustedValue
+                      },
+
+                     BaselineData =
+                      new ProjectsOnlyQuarterDataDto
+                      {
+                        Total = baselineValue
                       }
               });
         }

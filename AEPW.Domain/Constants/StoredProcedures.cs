@@ -86,6 +86,7 @@ public static class StoredProcedures
     public const string GetAllMetricCategories = "dbo.uspMetricGetMetricCategories";
     public const string GetAllMetricUnits = "dbo.uspMetricGetMetricUnits";
     public const string GetAllParentMetrics = "dbo.uspGetParentMetrics";
+    public const string GetAllTopLevelMetrics = "dbo.uspGetTopLevelMetrics";
     //System Roles
     public const string GetAllSystemRoles = "dbo.uspGetSystemRoleLookup";
     //Business Roles
@@ -136,11 +137,13 @@ public static class StoredProcedures
     public const string SaveReviewMetricEvidences = "dbo.uspReviewSaveReviewMetricEvidences";
     public const string SaveReviewMetricConfig = "dbo.uspReviewSaveReviewMetricConfig";
     public const string DeleteReviewMetricEvidence = "dbo.uspReviewDeleteReviewMetricEvidence";
+    public const string DeleteReviewMetricEvidences = "dbo.uspReviewDeleteReviewMetricEvidences";
     public const string GetBaselineRemainder = "dbo.uspReviewGetBaselineRemainder";
     public const string ApproveRejectReviewMetric = "dbo.uspReviewApproveRejectReviewMetric";
     public const string GetReviewApprovalByMetricCode = "dbo.uspReviewGetReviewApprovalByMetricCode";
     public const string GetApprovalChanges = "dbo.uspReviewStageGetApprovalChanges";
     public const string DisableReviewStage = "dbo.uspReviewStageDisable";
+    public const string EnableReviewStage = "dbo.uspReviewStageEnable";
     public const string UpdateReviewApprovalAssignee = "dbo.uspReviewApprovalUpdateAssignee";
     public const string GetToplevelAggregation = "dbo.uspReviewGetToplevelAggregation";
     public const string RecallTopLevelMetric = "dbo.uspReviewRecallToplevelMetric";
@@ -194,6 +197,9 @@ public static class StoredProcedures
   public static class ReviewTask
   {
     public const string GetReviewApprovalTasks = "dbo.uspTaskGetReviewApprovalTasks";
+
+    public const string GetReviewStageList =
+       "dbo.usp_GetReviewStageList";
   }
 
   public static class Evidence

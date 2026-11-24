@@ -311,9 +311,41 @@ public sealed class LookupRepository : ILookupRepository
         return results;
     }
 
+  public async Task<IReadOnlyList<ParentMetricLookupModel>> GetAllTopLevelMetricsAsync(
+     CancellationToken cancellationToken = default)
+  {
+    var results = new List<ParentMetricLookupModel>();
+
+    await using var connection =
+        await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+    await using var command = new SqlCommand(
+        StoredProcedures.Lookup.GetAllTopLevelMetrics, connection)
+    {
+      CommandType = CommandType.StoredProcedure
+    };
+
+    await using var reader =
+        await command.ExecuteReaderAsync(cancellationToken);
+
+    while (await reader.ReadAsync(cancellationToken))
+    {
+      results.Add(new ParentMetricLookupModel
+      {
+        MetricId = reader["MetricId"].ToString()!,
+        Code = reader["Code"]?.ToString() ?? string.Empty,
+        Name = reader["Name"]?.ToString() ?? string.Empty,
+        Description = reader["Description"] as string,
+        CategoryId = reader["CategoryId"].ToString()!,
+      });
+    }
+
+    return results;
+  }
 
 
-    public async Task<IReadOnlyList<TimeZoneLookupModel>> GetAllTimeZonesAsync(string? searchTerm,
+
+  public async Task<IReadOnlyList<TimeZoneLookupModel>> GetAllTimeZonesAsync(string? searchTerm,
     CancellationToken cancellationToken = default)
     {
         var results = new List<TimeZoneLookupModel>();

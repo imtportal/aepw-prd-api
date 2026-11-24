@@ -15,9 +15,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Graph.DeviceManagement.ManagedDevices.Item.RequestRemoteAssistance;
 using System.Buffers.Text;
 using System.Text.Json;
-
+using Microsoft.AspNetCore.Authorization;
 namespace AEPW.API.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
 
@@ -252,6 +253,24 @@ namespace AEPW.API.Controllers
             int affectedMetricCount = await _reviewService.DisableReviewStageAsync(request, cancellationToken);
 
             return Ok(ApiResponse<int>.Ok(affectedMetricCount, "Review stage(s) disabled successfully."));
+        }
+
+        [HttpPost("EnableReviewStage")]
+        [ProducesResponseType(typeof(ApiResponse<ReviewStageEnableResultDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+        public async Task<IActionResult> EnableReviewStage(
+            [FromBody] ReviewStageEnableRequestDto request,
+            CancellationToken cancellationToken)
+        {
+            if (request is null || string.IsNullOrWhiteSpace(request.StageCodesJson) || request.UserId <= 0)
+            {
+                return BadRequest(ApiResponse<object>.Fail("StageCodesJson and UserId are required."));
+            }
+
+            ReviewStageEnableResultDto result =
+                await _reviewService.EnableReviewStageAsync(request, cancellationToken);
+
+            return Ok(ApiResponse<ReviewStageEnableResultDto>.Ok(result, result.Message));
         }
 
         [HttpPost("SaveRiskAdjustmentAction/{reviewId}/{userId}")]
@@ -543,6 +562,28 @@ namespace AEPW.API.Controllers
 
 
             var result = await _reviewService.DeleteReviewMetricEvidence(itemId, (long)userId);
+
+            return Ok(result);
+        }
+
+
+        [HttpDelete("DeleteReviewMetricEvidences")]
+        public async Task<IActionResult> DeleteReviewMetricEvidences()
+        {
+
+            //long userId = long.Parse(Request.Headers["UserId"].ToString());
+            long? userId = null;
+            try
+            {
+                userId = long.Parse(Request.Headers["UserId"].ToString());
+            }
+            catch (Exception e)
+            {
+                return BadRequest();
+            }
+
+            string itemIds = Request.Headers["ItemIds"].ToString();
+            var result = await _reviewService.DeleteReviewMetricEvidences(itemIds, (long)userId);
 
             return Ok(result);
         }

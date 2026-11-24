@@ -59,41 +59,41 @@ try
         new Uri(keyVaultUri),
         keyVaultCredential);
 
-    Console.WriteLine(
-        $"KeyVault URI: {builder.Configuration["KeyVault:VaultUri"]}");
+    //Console.WriteLine(
+    //    $"KeyVault URI: {builder.Configuration["KeyVault:VaultUri"]}");
 
-    Console.WriteLine(
-        $"SharePoint TenantId exists: {!string.IsNullOrWhiteSpace(
-            builder.Configuration["SharePointSettings:TenantId"])}");
+    //Console.WriteLine(
+    //    $"SharePoint TenantId exists: {!string.IsNullOrWhiteSpace(
+    //        builder.Configuration["SharePointSettings:TenantId"])}");
 
-    Console.WriteLine(
-        $"SharePoint ClientId exists: {!string.IsNullOrWhiteSpace(
-            builder.Configuration["SharePointSettings:ClientId"])}");
+    //Console.WriteLine(
+    //    $"SharePoint ClientId exists: {!string.IsNullOrWhiteSpace(
+    //        builder.Configuration["SharePointSettings:ClientId"])}");
 
-    Console.WriteLine(
-        $"SharePoint ClientSecret exists: {!string.IsNullOrWhiteSpace(
-            builder.Configuration["SharePointSettings:ClientSecret"])}");
+    //Console.WriteLine(
+    //    $"SharePoint ClientSecret exists: {!string.IsNullOrWhiteSpace(
+    //        builder.Configuration["SharePointSettings:ClientSecret"])}");
 
-    Console.WriteLine(
-        $"SharePoint SiteUrl: {builder.Configuration["SharePointSettings:SiteUrl"]}");
+    //Console.WriteLine(
+    //    $"SharePoint SiteUrl: {builder.Configuration["SharePointSettings:SiteUrl"]}");
 
-    Console.WriteLine(
-        $"SharePoint DocumentLibrary: {builder.Configuration["SharePointSettings:DocumentLibrary"]}");
+    //Console.WriteLine(
+    //    $"SharePoint DocumentLibrary: {builder.Configuration["SharePointSettings:DocumentLibrary"]}");
 
-    Console.WriteLine(
-        $"SharePoint FolderPath: {builder.Configuration["SharePointSettings:FolderPath"]}");
+    //Console.WriteLine(
+    //    $"SharePoint FolderPath: {builder.Configuration["SharePointSettings:FolderPath"]}");
 
-    Console.WriteLine(
-        $"DataCollectionTemplate ContainerName: {builder.Configuration["DataCollectionTemplate:ContainerName"]}");
+    //Console.WriteLine(
+    //    $"DataCollectionTemplate ContainerName: {builder.Configuration["DataCollectionTemplate:ContainerName"]}");
 
-    Console.WriteLine(
-        $"DataCollectionTemplate TemplateUrl: {builder.Configuration["DataCollectionTemplate:TemplateUrl"]}");
+    //Console.WriteLine(
+    //    $"DataCollectionTemplate TemplateUrl: {builder.Configuration["DataCollectionTemplate:TemplateUrl"]}");
 
-    Console.WriteLine(
-        $"DataCollectionTemplate ConnectionString exists: {!string.IsNullOrWhiteSpace(
-            builder.Configuration["DataCollectionTemplate:ConnectionString"])}");
+    //Console.WriteLine(
+    //    $"DataCollectionTemplate ConnectionString exists: {!string.IsNullOrWhiteSpace(
+    //        builder.Configuration["DataCollectionTemplate:ConnectionString"])}");
 
-    Console.WriteLine("================================================");
+    //Console.WriteLine("================================================");
     builder.Services.AddScoped<GraphServiceClient>(sp =>
     {
         var credential = new ClientSecretCredential(

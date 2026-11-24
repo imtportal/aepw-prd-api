@@ -1778,6 +1778,65 @@ namespace AEPW.Infrastructure.Repositories.Review
             return result;
         }
 
+        public async Task<List<ApiResponse<long>>> DeleteReviewMetricEvidences(string itemIds, long userId)
+        {
+            List<ApiResponse<long>> result = new List<ApiResponse<long>>();
+            bool success = false;
+            await using var connection =
+                await _sqlConnectionFactory
+                    .CreateOpenConnectionAsync();
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.DeleteReviewMetricEvidences,
+                connection);
+
+            command.CommandType =
+                System.Data.CommandType.StoredProcedure;
+
+            string metricIdStr = String.Empty;
+
+
+            command.Parameters.AddWithValue("@ItemIds", itemIds);
+            command.Parameters.AddWithValue("@UserId", userId);
+            DataSet ds = new DataSet();
+            await Task.Run(() =>
+            {
+                using var adapter = new SqlDataAdapter(command);
+                adapter.Fill(ds);
+
+                if (ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+                {
+                    DataRowCollection rows = ds.Tables[0].Rows;
+                    foreach (DataRow row in rows)
+                    {
+                        try
+                        {
+                            result.Add(
+                                new ApiResponse<long>()
+                                {
+                                    Data = row.Field<dynamic>("Data") == 1 ? 1 : 0,
+                                    Message = row.Field<string>("Message"),
+                                    Success = true
+                                });
+                        }
+                        catch (Exception e)
+                        {
+                            result.Add(
+                                new ApiResponse<long>()
+                                {
+                                    Data = 0,
+                                    Message = row.Field<string>("Message"),
+                                    Success = !true
+                                });
+
+                        }
+                    }
+                }
+            });
+
+            return result;
+        }
+
         public async Task<List<BaselineRemainderDto>> GetBaselineRemainder(long reviewId)
         {
             List<BaselineRemainderDto> result = new List<BaselineRemainderDto>();
@@ -2314,6 +2373,73 @@ namespace AEPW.Infrastructure.Repositories.Review
                 && columns.Contains("MetricCode")
                 && columns.Contains("StageCode")
                 && columns.Contains("Decision");
+        }
+
+        public async Task<ReviewStageEnableResultDto> EnableReviewStageAsync(
+            string stageCodesJson,
+            long userId,
+            bool debug = false,
+            CancellationToken cancellationToken = default)
+        {
+            ReviewStageEnableResultDto? result = null;
+
+            await using var connection =
+                await _sqlConnectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.EnableReviewStage,
+                connection)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            command.Parameters.Add("@StageCodesJson", SqlDbType.NVarChar, -1).Value = stageCodesJson;
+            command.Parameters.Add("@UserId", SqlDbType.BigInt).Value = userId;
+            command.Parameters.Add("@Debug", SqlDbType.Bit).Value = debug;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+            // Debug snapshots are emitted before the summary, so the summary is identified by its columns.
+            // All result sets are consumed so errors raised late in the SP surface as exceptions.
+            do
+            {
+                if (result is not null || !IsStageEnableSummaryResultSet(reader))
+                {
+                    continue;
+                }
+
+                int successOrdinal = reader.GetOrdinal("Success");
+                int insertedCountOrdinal = reader.GetOrdinal("InsertedCount");
+                int messageOrdinal = reader.GetOrdinal("Message");
+
+                if (await reader.ReadAsync(cancellationToken))
+                {
+                    result = new ReviewStageEnableResultDto
+                    {
+                        Success = reader.GetBoolean(successOrdinal),
+                        InsertedCount = Convert.ToInt32(reader.GetValue(insertedCountOrdinal)),
+                        Message = GetNullableString(reader, "Message") ?? string.Empty
+                    };
+                }
+            }
+            while (await reader.NextResultAsync(cancellationToken));
+
+            return result ?? throw new InvalidOperationException(
+                "Review stage enable did not return an operation summary.");
+        }
+
+        private static bool IsStageEnableSummaryResultSet(SqlDataReader reader)
+        {
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < reader.FieldCount; i++)
+            {
+                columns.Add(reader.GetName(i));
+            }
+
+            return columns.Contains("Success")
+                && columns.Contains("InsertedCount")
+                && columns.Contains("Message");
         }
 
         private static ReviewApprovalChangeRepositoryRowDto ReadApprovalChangeRow(

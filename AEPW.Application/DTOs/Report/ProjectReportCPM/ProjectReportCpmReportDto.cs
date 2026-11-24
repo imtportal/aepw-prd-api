@@ -74,6 +74,14 @@ namespace AEPW.Application.DTOs.Report.ProjectReportCpm
     public decimal? Q3RiskAdjustedData { get; set; }
     public decimal? Q4RiskAdjustedData { get; set; }
     public decimal? TotalRiskAdjustedData { get; set; }
+
+    public decimal? Q1BaselineData { get; set; }
+
+    public decimal? Q2BaselineData { get; set; }
+    public decimal? Q3BaselineData { get; set; }
+    public decimal? Q4BaselineData { get; set; }
+
+    public decimal? TotalBaselineData { get; set; }
   }
 
 

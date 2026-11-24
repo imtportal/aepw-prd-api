@@ -1,4 +1,4 @@
-﻿using AEPW.Application.Contracts.Responses;
+using AEPW.Application.Contracts.Responses;
 using AEPW.Application.DTOs.BusinessRoleMapping;
 using AEPW.Application.DTOs.Lookup;
 using AEPW.Application.Interfaces.Repositories.Lookup;
@@ -171,8 +171,26 @@ public sealed class LookupService : ILookupService
         return ApiResponse<List<ParentMetricLookupDto>>.Ok(data);
     }
 
+    public async Task<ApiResponse<List<ParentMetricLookupDto>>> GetAllTopLevelMetricsAsync()
+    {
+      var rows = await _lookupRepository.GetAllTopLevelMetricsAsync();
 
-    public async Task<ApiResponse<List<TimeZoneLookupDto>>> GetAllTimeZonesAsync(string? searchTerm)
+      var data = rows
+          .Select(r => new ParentMetricLookupDto
+          {
+            MetricId = r.MetricId,
+            Code = r.Code,
+            Name = r.Name,
+            Description = r.Description,
+            CategoryId = r.CategoryId,
+          })
+          .ToList();
+
+      return ApiResponse<List<ParentMetricLookupDto>>.Ok(data);
+    }
+
+
+  public async Task<ApiResponse<List<TimeZoneLookupDto>>> GetAllTimeZonesAsync(string? searchTerm)
     {
         if (!string.IsNullOrWhiteSpace(searchTerm) && searchTerm.Trim().Length < 3)
         {

@@ -21,28 +21,7 @@ namespace AEPW.Application.Services.Report
     // TEMPLATE ROWS
     // ============================================================
 
-    //private const int FilterStartRow = 2;
-    //private const int FilterEndRow = 6;
 
-    //// Row 7:
-    //// Reported data | Risk adjusted data
-    //private const int DataTypeHeaderRow = 7;
-
-    //// Row 8:
-    //// Year
-    //private const int YearHeaderRow = 8;
-
-    //// Row 9:
-    //// Q1 Q2 Q3 Q4 Total | Q1 Q2 Q3 Q4 Total
-    //private const int ColumnHeaderRow = 9;
-
-    //private const int FirstMetricRow = 10;
-
-    //// Template row used for L1 metrics
-    //private const int L1MetricTemplateRow = 11;
-
-    //// Template row used for Total
-    //private const int TotalTemplateRow = 15;
 
     private const int FilterStartRow = 3;
     private const int FilterEndRow = 7;
@@ -76,7 +55,7 @@ namespace AEPW.Application.Services.Report
     //
     // Total = 10 columns per year
     private const int FirstYearColumn = 5;
-    private const int ColumnsPerYear = 10;
+    private const int ColumnsPerYear = 15;
 
     // ============================================================
     // TEMPLATE STYLE CACHE
@@ -927,13 +906,112 @@ namespace AEPW.Application.Services.Report
     // POPULATE YEARLY DATA
     // ============================================================
 
+    //private void PopulateYearlyValues(
+    //    IXLWorksheet worksheet,
+    //    int row,
+    //    List<ProjectReportCpmYearlyDataDto>? yearlyData)
+    //{
+    //  if (yearlyData == null ||
+    //      yearlyData.Count == 0)
+    //  {
+    //    return;
+    //  }
+
+    //  foreach (var yearly in yearlyData)
+    //  {
+    //    var yearColumn = GetYearStartColumn(
+    //        worksheet,
+    //        yearly.Year);
+
+    //    if (yearColumn <= 0)
+    //    {
+    //      continue;
+    //    }
+
+    //    var reported =
+    //        yearly.ReportedData;
+
+    //    var risk =
+    //        yearly.RiskAdjustedData;
+
+    //    var baseline = yearly.BaselineData;
+
+    //    // ----------------------------------------------------
+    //    // REPORTED DATA
+    //    // ----------------------------------------------------
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn,
+    //        reported?.Q1);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 1,
+    //        reported?.Q2);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 2,
+    //        reported?.Q3);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 3,
+    //        reported?.Q4);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 4,
+    //        reported?.Total);
+
+    //    // ----------------------------------------------------
+    //    // RISK ADJUSTED DATA
+    //    // ----------------------------------------------------
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 5,
+    //        risk?.Q1);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 6,
+    //        risk?.Q2);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 7,
+    //        risk?.Q3);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 8,
+    //        risk?.Q4);
+
+    //    SetDecimalValue(
+    //        worksheet,
+    //        row,
+    //        yearColumn + 9,
+    //        risk?.Total);
+    //  }
+    //}
+
     private void PopulateYearlyValues(
-        IXLWorksheet worksheet,
-        int row,
-        List<ProjectReportCpmYearlyDataDto>? yearlyData)
+    IXLWorksheet worksheet,
+    int row,
+    List<ProjectReportCpmYearlyDataDto>? yearlyData)
     {
-      if (yearlyData == null ||
-          yearlyData.Count == 0)
+      if (yearlyData == null || yearlyData.Count == 0)
       {
         return;
       }
@@ -949,79 +1027,39 @@ namespace AEPW.Application.Services.Report
           continue;
         }
 
-        var reported =
-            yearly.ReportedData;
-
-        var risk =
-            yearly.RiskAdjustedData;
+        var reported = yearly.ReportedData;
+        var baseline = yearly.BaselineData;
+        var risk = yearly.RiskAdjustedData;
 
         // ----------------------------------------------------
-        // REPORTED DATA
+        // REPORTED DATA: +0 to +4
         // ----------------------------------------------------
 
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn,
-            reported?.Q1);
-
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 1,
-            reported?.Q2);
-
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 2,
-            reported?.Q3);
-
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 3,
-            reported?.Q4);
-
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 4,
-            reported?.Total);
+        SetDecimalValue(worksheet, row, yearColumn, reported?.Q1);
+        SetDecimalValue(worksheet, row, yearColumn + 1, reported?.Q2);
+        SetDecimalValue(worksheet, row, yearColumn + 2, reported?.Q3);
+        SetDecimalValue(worksheet, row, yearColumn + 3, reported?.Q4);
+        SetDecimalValue(worksheet, row, yearColumn + 4, reported?.Total);
 
         // ----------------------------------------------------
-        // RISK ADJUSTED DATA
+        // BASELINE DATA: +5 to +9
         // ----------------------------------------------------
 
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 5,
-            risk?.Q1);
+        SetDecimalValue(worksheet, row, yearColumn + 5, baseline?.Q1);
+        SetDecimalValue(worksheet, row, yearColumn + 6, baseline?.Q2);
+        SetDecimalValue(worksheet, row, yearColumn + 7, baseline?.Q3);
+        SetDecimalValue(worksheet, row, yearColumn + 8, baseline?.Q4);
+        SetDecimalValue(worksheet, row, yearColumn + 9, baseline?.Total);
 
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 6,
-            risk?.Q2);
+        // ----------------------------------------------------
+        // RISK ADJUSTED DATA: +10 to +14
+        // ----------------------------------------------------
 
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 7,
-            risk?.Q3);
-
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 8,
-            risk?.Q4);
-
-        SetDecimalValue(
-            worksheet,
-            row,
-            yearColumn + 9,
-            risk?.Total);
+        SetDecimalValue(worksheet, row, yearColumn + 10, risk?.Q1);
+        SetDecimalValue(worksheet, row, yearColumn + 11, risk?.Q2);
+        SetDecimalValue(worksheet, row, yearColumn + 12, risk?.Q3);
+        SetDecimalValue(worksheet, row, yearColumn + 13, risk?.Q4);
+        SetDecimalValue(worksheet, row, yearColumn + 14, risk?.Total);
       }
     }
 
@@ -1189,17 +1227,26 @@ namespace AEPW.Application.Services.Report
       // Reported Data / Risk Adjusted Data
       // ============================================================
 
-      var reportedStart =
-          startColumn;
+      //var reportedStart =
+      //    startColumn;
 
-      var reportedEnd =
-          startColumn + 4;
+      //var reportedEnd =
+      //    startColumn + 4;
 
-      var riskStart =
-          startColumn + 5;
+      //var riskStart =
+      //    startColumn + 5;
 
-      var riskEnd =
-          startColumn + 9;
+      //var riskEnd =
+      //    startColumn + 9;
+
+      var reportedStart = startColumn;
+      var reportedEnd = startColumn + 4;
+
+      var baselineStart = startColumn + 5;
+      var baselineEnd = startColumn + 9;
+
+      var riskStart = startColumn + 10;
+      var riskEnd = startColumn + 14;
 
       var reportedRange =
           worksheet.Range(
@@ -1217,6 +1264,21 @@ namespace AEPW.Application.Services.Report
 
       reportedRange.FirstCell().Value =
           "Reported data";
+
+      var baselineRange =
+    worksheet.Range(
+        DataTypeHeaderRow,
+        baselineStart,
+        DataTypeHeaderRow,
+        baselineEnd);
+
+      baselineRange.Unmerge();
+
+      baselineRange.Clear(XLClearOptions.Contents);
+
+      baselineRange.Merge();
+
+      baselineRange.FirstCell().Value = "Baseline";
 
       var riskRange =
           worksheet.Range(
@@ -1242,6 +1304,7 @@ namespace AEPW.Application.Services.Report
       foreach (var range in new[]
       {
         reportedRange,
+        baselineRange,
         riskRange
     })
       {
@@ -1329,20 +1392,16 @@ namespace AEPW.Application.Services.Report
     // ============================================================
 
     private void FormatColumnHeaders(
-        IXLWorksheet worksheet,
-        int startColumn)
+       IXLWorksheet worksheet,
+       int startColumn)
     {
-      var endColumn =
-          startColumn +
-          ColumnsPerYear -
-          1;
+      var endColumn = startColumn + ColumnsPerYear - 1;
 
-      var range =
-          worksheet.Range(
-              ColumnHeaderRow,
-              startColumn,
-              ColumnHeaderRow,
-              endColumn);
+      var range = worksheet.Range(
+          ColumnHeaderRow,
+          startColumn,
+          ColumnHeaderRow,
+          endColumn);
 
       range.Style.Alignment.Horizontal =
           XLAlignmentHorizontalValues.Center;
@@ -1355,52 +1414,34 @@ namespace AEPW.Application.Services.Report
       range.Style.Alignment.WrapText = true;
 
       // --------------------------------------------------------
-      // Reported
+      // REPORTED DATA: +0 to +4
       // --------------------------------------------------------
 
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn).Value = "Q1";
-
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 1).Value = "Q2";
-
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 2).Value = "Q3";
-
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 3).Value = "Q4";
-
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 4).Value = "Total";
+      worksheet.Cell(ColumnHeaderRow, startColumn).Value = "Q1";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 1).Value = "Q2";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 2).Value = "Q3";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 3).Value = "Q4";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 4).Value = "Total";
 
       // --------------------------------------------------------
-      // Risk adjusted
+      // BASELINE DATA: +5 to +9
       // --------------------------------------------------------
 
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 5).Value = "Q1";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 5).Value = "Q1";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 6).Value = "Q2";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 7).Value = "Q3";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 8).Value = "Q4";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 9).Value = "Total";
 
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 6).Value = "Q2";
+      // --------------------------------------------------------
+      // RISK ADJUSTED DATA: +10 to +14
+      // --------------------------------------------------------
 
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 7).Value = "Q3";
-
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 8).Value = "Q4";
-
-      worksheet.Cell(
-          ColumnHeaderRow,
-          startColumn + 9).Value = "Total";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 10).Value = "Q1";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 11).Value = "Q2";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 12).Value = "Q3";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 13).Value = "Q4";
+      worksheet.Cell(ColumnHeaderRow, startColumn + 14).Value = "Total";
     }
 
     // ============================================================

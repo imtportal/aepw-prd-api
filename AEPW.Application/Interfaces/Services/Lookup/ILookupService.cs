@@ -1,4 +1,4 @@
-﻿using AEPW.Application.Contracts.Responses;
+using AEPW.Application.Contracts.Responses;
 using AEPW.Application.DTOs.BusinessRoleMapping;
 using AEPW.Application.DTOs.Lookup;
 
@@ -16,7 +16,8 @@ public interface ILookupService
     Task<ApiResponse<List<MetricSourceLookupDto>>> GetAllMetricSourcesAsync();
     Task<ApiResponse<List<MetricUnitLookupDto>>> GetAllMetricUnitsAsync();
     Task<ApiResponse<List<ParentMetricLookupDto>>> GetAllParentMetricsAsync();
-    Task<ApiResponse<List<TimeZoneLookupDto>>> GetAllTimeZonesAsync(string? searchTerm);
+    Task<ApiResponse<List<ParentMetricLookupDto>>> GetAllTopLevelMetricsAsync();
+  Task<ApiResponse<List<TimeZoneLookupDto>>> GetAllTimeZonesAsync(string? searchTerm);
     Task<ApiResponse<List<SystemRoleLookupDto>>> GetAllSystemRolesAsync();
     Task<ApiResponse<List<FundingRecipientLookupDto>>> GetAllFundingRecipientsAsync();
 

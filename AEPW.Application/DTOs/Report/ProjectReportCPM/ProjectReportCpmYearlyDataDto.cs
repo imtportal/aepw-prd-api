@@ -9,5 +9,8 @@ namespace AEPW.Application.DTOs.Report.ProjectReportCpm
 
         public ProjectReportCpmQuarterDataDto RiskAdjustedData { get; set; }
             = new();
-    }
+
+        public ProjectReportCpmQuarterDataDto BaselineData { get; set; }
+            = new();
+  }
 }

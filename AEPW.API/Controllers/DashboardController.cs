@@ -3,9 +3,10 @@ using AEPW.Application.DTOs.Dashboard;
 using AEPW.Application.Interfaces.Services.Dashboard;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
+using Microsoft.AspNetCore.Authorization;
 namespace AEPW.API.Controllers
 {
+  [Authorize]
   [ApiController]
   [Route("api/[controller]")]
   public sealed class DashboardController : ControllerBase

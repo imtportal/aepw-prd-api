@@ -13,9 +13,11 @@ namespace AEPW.Application.DTOs.Report.PerTopLevelMetric
     public PerTopLevelMetricQuarterDataDto OriginalData { get; set; }
 			= new();
 
-		public PerTopLevelMetricQuarterDataDto RiskAdjustedData { get; set; }
+    public PerTopLevelMetricQuarterDataDto BaselineData { get; set; } = new();
+
+    public PerTopLevelMetricQuarterDataDto RiskAdjustedData { get; set; }
 			= new();
 
-		public decimal? Baseline { get; set; }
-	}
+   
+  }
 }

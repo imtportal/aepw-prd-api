@@ -35,6 +35,7 @@ namespace AEPW.Application.Interfaces.Services.Review
         Task<List<ApiResponse<long>>> AddReviewMetricEvidence(long? reviewId, long? metricId, long? userId, long? evidenceTypeId, List<IFormFile> files);
         Task<List<ApiResponse<string>>> SaveReviewMetricConfig(long reviewId, List<string> metricIds, long userId);
         Task<List<ApiResponse<long>>> DeleteReviewMetricEvidence(string itemId, long userId);
+        Task<List<ApiResponse<long>>> DeleteReviewMetricEvidences(string itemIds, long userId);
         Task<List<BaselineRemainderDto>> GetBaselineRemainder(long reviewId);
         Task<ReviewStagePromotionResultDto> ApproveRejectReviewMetric(List<ReviewMetricApproveRejectDto> metricActionJSON, long userId);
         Task<List<ReviewApprovalProgressDto>> GetReviewApprovalByMetricCode(long reviewId, string metricCode, long userId);
@@ -43,6 +44,9 @@ namespace AEPW.Application.Interfaces.Services.Review
             CancellationToken cancellationToken = default);
         Task<int> DisableReviewStageAsync(
             ReviewStageDisableRequestDto request,
+            CancellationToken cancellationToken = default);
+        Task<ReviewStageEnableResultDto> EnableReviewStageAsync(
+            ReviewStageEnableRequestDto request,
             CancellationToken cancellationToken = default);
         Task<bool> UpdateReviewApprovalAssignee(UpdateReviewApprovalAssigneeDto input);
 

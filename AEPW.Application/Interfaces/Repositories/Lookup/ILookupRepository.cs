@@ -1,4 +1,4 @@
-﻿using AEPW.Application.DTOs.Lookup;
+using AEPW.Application.DTOs.Lookup;
 using AEPW.Domain.Models.BusinessRoleMapping;
 using AEPW.Domain.Models.Lookup;
 
@@ -33,7 +33,10 @@ public interface ILookupRepository
     Task<IReadOnlyList<ParentMetricLookupModel>> GetAllParentMetricsAsync(
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<TimeZoneLookupModel>> GetAllTimeZonesAsync(string? searchTerm,
+  Task<IReadOnlyList<ParentMetricLookupModel>> GetAllTopLevelMetricsAsync(
+        CancellationToken cancellationToken = default);
+
+  Task<IReadOnlyList<TimeZoneLookupModel>> GetAllTimeZonesAsync(string? searchTerm,
     CancellationToken cancellationToken = default);
     Task<IReadOnlyList<FundingRecipientLookupModel>> GetAllFundingRecipientsAsync(
         CancellationToken cancellationToken = default);

@@ -1,3 +1,4 @@
+
 using AEPW.Domain.Constants;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 
@@ -7,7 +8,7 @@ public static class CorsExtensions
 {
     public static IServiceCollection AddCorsPolicy(
         this IServiceCollection services,
-        IConfiguration          configuration)
+        IConfiguration configuration)
     {
         var allowedOrigins = configuration
             .GetSection("Cors:AllowedOrigins")
@@ -19,20 +20,24 @@ public static class CorsExtensions
             {
                 if (allowedOrigins.Length == 0)
                 {
-                // Development fallback — lock down in production via appsettings
-                builder.AllowAnyOrigin()
-                       .AllowAnyMethod()
-                       .AllowAnyHeader()
-                       .WithExposedHeaders("Content-Disposition");
+                    // Development fallback — lock down in production via appsettings
+                    builder.AllowAnyOrigin()
+                           .AllowAnyMethod()
+                           .AllowAnyHeader()
+                           .WithExposedHeaders(
+                               "Content-Disposition",
+                               "WWW-Authenticate");
                 }
                 else
                 {
-                builder.WithOrigins(allowedOrigins)
-                       .AllowAnyMethod()
-                       .AllowAnyHeader()
-                       .AllowCredentials()
-                       .WithExposedHeaders("Content-Disposition");
-                     }
+                    builder.WithOrigins(allowedOrigins)
+                           .AllowAnyMethod()
+                           .AllowAnyHeader()
+                           .AllowCredentials()
+                           .WithExposedHeaders(
+                               "Content-Disposition",
+                               "WWW-Authenticate");
+                }
             });
         });
 

@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 namespace AEPW.API.Controllers;
 
+using Microsoft.AspNetCore.Authorization;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class ReportController : ControllerBase
