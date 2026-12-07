@@ -131,105 +131,120 @@ namespace AEPW.Application.Services.Review
                 // do this only for Project type records, skip for Corporate
                 if (String.IsNullOrEmpty(review.ProjectPin))
                 {
-                    continue;
+                    //continue;
                 }
-                if (review.RecordType?.ToUpper() == "CORPORATE")
-                {
-                    corpReviews.Add(review);
-                    continue;
-                }
+                //if (review.RecordType?.ToUpper() == "CORPORATE")
+                //{
+                //    corpReviews.Add(review);
+                //    continue;
+                //}
 
                 //review.
                 //string dataCollectionUrl = await _sharepointService.CreateLaunchFoldersInSharepoint(folderParam);
                 SharepointHierarchyFolderCreationDto folderParam = await _reviewRepository.GetTopicWiseMetricsForReview(review.ReviewId);
-                string dataCollectionUrl = await _sharepointService.CreateDataCollectionFolderInSharepoint(folderParam);
-                if (!String.IsNullOrEmpty(dataCollectionUrl))
+
+
+                if (review.RecordType?.ToUpper() == "CORPORATE")
                 {
+                    string dataCollectionUrl = await _sharepointService.CreateRootFolderForCorpInSharepoint(folderParam);
                     dataCollectionList.Add(new ReviewDataCollectionUrlUpdateDto()
                     {
                         ReviewId = review.ReviewId,
                         DataCollectionUrl = dataCollectionUrl
                     });
                 }
-
-                var bytes = await GenerateReviewExcelAsync((int)review.ReviewId);
-                //Thread.Sleep(2000);
-
-                // creating folder for the project and quarter associated with this review
-                //review.ProjectPin + "/" + review.Quarter + "/" + "Data Collection";
-
-
-                MemoryStream stream = new MemoryStream(bytes);
-                stream.Position = 0;
-                string fileName = review.ProjectTitle + "_" + review.Quarter + "_" + review.ReviewId + ".xlsx";
-
-                //string folderPath = _configuration["SharepointReviewRootDirectoryUrl"] + "/" + review.ProjectPin + "/" + review.Quarter + "/" + "Data Collection";
-                string folderPath = review.ProjectPin + "/" + review.Quarter + "/" + "Data Collection";
-
-                try
+                else
                 {
-                    DriveItem? sharePointResponse = await _sharepointService.UploadFileAsync(stream, fileName, folderPath);
-
-
-                    ReviewUploadExcelJSON reviewUploadExcelJSONElem = new ReviewUploadExcelJSON();
-
-                    reviewUploadExcelJSONElem.ReviewId = review.ReviewId;
-                    reviewUploadExcelJSONElem.FileName = fileName;
-                    reviewUploadExcelJSONElem.ViewUri = "";
-                    reviewUploadExcelJSONElem.DownloadUri = "";
-                    reviewUploadExcelJSONElem.ParseStatus = "QUEUED"; // Initial Status
-                    reviewUploadExcelJSONElem.ParseLogJson = "";
-                    reviewUploadExcelJSONElem.StagedValuesJson = "";
-
-
-                    if (sharePointResponse != null)
+                    string dataCollectionUrl = await _sharepointService.CreateDataCollectionFolderInSharepoint(folderParam);
+                    if (!String.IsNullOrEmpty(dataCollectionUrl))
                     {
-                        bool valid = false;
-                        if (!String.IsNullOrEmpty(sharePointResponse.WebUrl))
+                        dataCollectionList.Add(new ReviewDataCollectionUrlUpdateDto()
                         {
-                            reviewUploadExcelJSONElem.ViewUri = sharePointResponse.WebUrl;
-                            valid = true;
-
-                            //if (reviewId != null)
-                            //{
-                            //    NotificationMessageDto notificationMsg = new NotificationMessageDto();
-                            //    notificationMsg.NotificationType = "LaunchReview";
-                            //    notificationMsg.EntityId = ((long)reviewId);
-                            //    notificationMsg.EntityId = ((long)reviewId);
-                            //    notificationMsg.DocumentId = ((long)documentId);
-
-                            //    _serviceBusService.PublishNotificationAsync(notificationMsg);
-                            //}
-                        }
-
-                        string downloadUrl = String.Empty;
-
-                        try
-                        {
-                            downloadUrl = (string)sharePointResponse.AdditionalData["@microsoft.graph.downloadUrl"];
-
-                        }
-                        catch (Exception ex)
-                        {
-                        }
-
-                        if (!String.IsNullOrEmpty(downloadUrl))
-                        {
-                            reviewUploadExcelJSONElem.DownloadUri = downloadUrl;
-                            valid = true;
-                        }
-
-                        if (valid)
-                        {
-                            reviewUploadExcelJSON.Add(reviewUploadExcelJSONElem);
-                        }
+                            ReviewId = review.ReviewId,
+                            DataCollectionUrl = dataCollectionUrl
+                        });
                     }
 
+                    var bytes = await GenerateReviewExcelAsync((int)review.ReviewId);
 
+
+                    // creating folder for the project and quarter associated with this review
+                    //review.ProjectPin + "/" + review.Quarter + "/" + "Data Collection";
+
+
+                    MemoryStream stream = new MemoryStream(bytes);
+                    stream.Position = 0;
+                    string fileName = review.ProjectTitle + "_" + review.Quarter + "_" + review.ReviewId + ".xlsx";
+
+                    //string folderPath = _configuration["SharepointReviewRootDirectoryUrl"] + "/" + review.ProjectPin + "/" + review.Quarter + "/" + "Data Collection";
+                    string folderPath = GetRootFolderNameForProjectInSharepoint(review.ImpactMasterId, review.ProjectPin) + "/" + review.Quarter + "/" + "Data Collection";
+
+                    try
+                    {
+                        DriveItem? sharePointResponse = await _sharepointService.UploadFileAsync(stream, fileName, folderPath);
+
+
+                        ReviewUploadExcelJSON reviewUploadExcelJSONElem = new ReviewUploadExcelJSON();
+
+                        reviewUploadExcelJSONElem.ReviewId = review.ReviewId;
+                        reviewUploadExcelJSONElem.FileName = fileName;
+                        reviewUploadExcelJSONElem.ViewUri = "";
+                        reviewUploadExcelJSONElem.DownloadUri = "";
+                        reviewUploadExcelJSONElem.ParseStatus = "QUEUED"; // Initial Status
+                        reviewUploadExcelJSONElem.ParseLogJson = "";
+                        reviewUploadExcelJSONElem.StagedValuesJson = "";
+
+
+                        if (sharePointResponse != null)
+                        {
+                            bool valid = false;
+                            if (!String.IsNullOrEmpty(sharePointResponse.WebUrl))
+                            {
+                                reviewUploadExcelJSONElem.ViewUri = sharePointResponse.WebUrl;
+                                valid = true;
+
+                                //if (reviewId != null)
+                                //{
+                                //    NotificationMessageDto notificationMsg = new NotificationMessageDto();
+                                //    notificationMsg.NotificationType = "LaunchReview";
+                                //    notificationMsg.EntityId = ((long)reviewId);
+                                //    notificationMsg.EntityId = ((long)reviewId);
+                                //    notificationMsg.DocumentId = ((long)documentId);
+
+                                //    _serviceBusService.PublishNotificationAsync(notificationMsg);
+                                //}
+                            }
+
+                            string downloadUrl = String.Empty;
+
+                            try
+                            {
+                                downloadUrl = (string)sharePointResponse.AdditionalData["@microsoft.graph.downloadUrl"];
+
+                            }
+                            catch (Exception ex)
+                            {
+                            }
+
+                            if (!String.IsNullOrEmpty(downloadUrl))
+                            {
+                                reviewUploadExcelJSONElem.DownloadUri = downloadUrl;
+                                valid = true;
+                            }
+
+                            if (valid)
+                            {
+                                reviewUploadExcelJSON.Add(reviewUploadExcelJSONElem);
+                            }
+                        }
+
+
+                    }
+                    catch (Exception ex)
+                    {
+                    }
                 }
-                catch (Exception ex)
-                {
-                }
+                
             }
 
             List<ApiResponse<long>> response = await _reviewRepository.SaveReviewUploadDocuments(reviewUploadExcelJSON, userId);
@@ -494,6 +509,16 @@ namespace AEPW.Application.Services.Review
             return result;
         }
 
+        public string GetRootFolderNameForProjectInSharepoint(long imid, string? pin)
+        {
+            if (String.IsNullOrEmpty(pin))
+            {
+                return imid.ToString(); 
+            }
+
+            return imid + "_" + pin;
+        }
+
         public async Task<List<ApiResponse<long>>> AddReviewMetricEvidence(long? reviewId, long? metricId, long? userId, long? evidenceTypeId, List<IFormFile> files)
         {
             ReviewMetricDetailsForEvidenceUploadDto reviewMetricDetails = null;
@@ -510,7 +535,7 @@ namespace AEPW.Application.Services.Review
 
                 string evidenceTypeFolderName = String.Empty;
 
-                string filePath = $"{reviewMetricDetails.ProjectPin}/{reviewMetricDetails.Quarter}/{reviewMetricDetails.CategoryCode}/{reviewMetricDetails.ParentMetricCode}/{reviewMetricDetails.MetricCode}";
+                string filePath = $"{GetRootFolderNameForProjectInSharepoint(reviewMetricDetails.ImpactMasterId, reviewMetricDetails.ProjectPin)}/{reviewMetricDetails.Quarter}/{reviewMetricDetails.CategoryCode}/{reviewMetricDetails.ParentMetricCode}/{reviewMetricDetails.MetricCode}";
 
                 if (!String.IsNullOrEmpty(reviewMetricDetails.EvidenceTypeCode))
                 {
@@ -921,7 +946,7 @@ namespace AEPW.Application.Services.Review
 
             foreach (NewReviewsDto reviewMetaData in deletedReviewsMetaData)
             {
-                deleteFolders.Add(reviewMetaData.ProjectPin);
+                deleteFolders.Add(reviewMetaData.ImpactMasterId + (!String.IsNullOrEmpty(reviewMetaData.ProjectPin) ? ("_" + reviewMetaData.ProjectPin) : ""));
             }
 
             _sharepointService.DeleteFoldersAsync(deleteFolders);
@@ -1000,7 +1025,7 @@ namespace AEPW.Application.Services.Review
         {
             SharepointHierarchyFolderCreationDto folderParam = await _reviewRepository.GetTopicWiseMetricsForReview(reviewId);
 
-            string folderPath = folderParam.ProjectPin + "/" + folderParam.Quarter + "/" + "Data Collection";
+            string folderPath = GetRootFolderNameForProjectInSharepoint(folderParam.ImpactMasterId, folderParam.ProjectPin) + "/" + folderParam.Quarter + "/" + "Data Collection";
 
             await _sharepointService.UpdateTemplateExcelForReview(folderPath, file);
         }
@@ -1015,6 +1040,12 @@ namespace AEPW.Application.Services.Review
             CancellationToken cancellationToken = default)
         {
             return await _reviewRepository.GetWeightedConfidencePercent(reviewId);
+        }
+
+        public async Task<string> RenameAllSharepointFolders()
+        {
+            List<ImpactMasterLookupDto> param = await _reviewRepository.GetDistinctPinAndImpactMasterIds();
+            return await _sharepointService.RenameAllSharepointFolders(param);
         }
     }
 }

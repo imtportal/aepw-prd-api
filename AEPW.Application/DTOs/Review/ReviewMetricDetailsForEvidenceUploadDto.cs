@@ -6,6 +6,7 @@ namespace AEPW.Application.DTOs.Review
 {
     public class ReviewMetricDetailsForEvidenceUploadDto
     {   
+        public long ImpactMasterId { get; set; }
         public string ProjectPin { get; set; }
         public string Quarter { get; set; }
         public string CategoryCode { get; set; }

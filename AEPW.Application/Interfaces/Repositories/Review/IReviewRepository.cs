@@ -102,5 +102,7 @@ namespace AEPW.Application.Interfaces.Repositories.Review
         Task<List<WeightedConfidenceScorePercentDTO>> GetWeightedConfidencePercent(
             long reviewId, 
             CancellationToken cancellationToken = default);
+
+        Task<List<ImpactMasterLookupDto>> GetDistinctPinAndImpactMasterIds();
     }
 }

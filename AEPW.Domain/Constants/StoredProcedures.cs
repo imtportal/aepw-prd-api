@@ -162,6 +162,7 @@ public static class StoredProcedures
 
     public const string GetReviewEvidences = "dbo.uspReviewGetReviewEvidences";
     public const string GetWeightedConfidencePercent = "dbo.uspReviewGetWeightedConfidencePercent";
+    public const string GetDistinctPinAndImpactMasterIds = "dbo.uspReviewGetDistinctPinAndImpactMasterIds";
   }
 
   public static class Metric

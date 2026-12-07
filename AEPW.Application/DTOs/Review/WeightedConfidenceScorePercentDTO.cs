@@ -10,5 +10,7 @@ namespace AEPW.Application.DTOs.Review
         public decimal? WeightedConfidenceScore { get; set; }
         public decimal? WeightedConfidencePercent { get; set; }
         public decimal? EvidencedPercent { get; set; }
+
+        public decimal? Evidenced { get; set; }
     }
 }

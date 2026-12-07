@@ -1,5 +1,8 @@
-﻿using AEPW.Application.DTOs.Review;
+using AEPW.Application.DTOs.Lookup;
+using AEPW.Application.DTOs.Review;
+using AEPW.Application.DTOs.Sharepoint;
 using AEPW.Application.Interfaces.Services.SharepointService;
+using AEPW.Application.Interfaces.Services.FolderTracking;
 using AEPW.Domain.Models.Sharepoint;
 using Azure.Core;
 using Azure.Identity;
@@ -26,8 +29,15 @@ namespace AEPW.Application.Services.Sharepoint
         private readonly GraphServiceClient _graphServiceClient;
         private readonly SharePointSettings _settings;
         private readonly IConfiguration _configuration;
+        private readonly IFolderTrackingService _folderTrackingService;
+        private readonly SharePointFolderTrackingPublisher _trackingPublisher;
+        private FolderCreationTrackingDto? _latestFolderTracking;
 
-        public SharepointService(IOptions<SharePointSettings> options, IConfiguration configuration)
+        public SharepointService(
+            IOptions<SharePointSettings> options, 
+            IConfiguration configuration,
+            IFolderTrackingService folderTrackingService,
+            SharePointFolderTrackingPublisher trackingPublisher)
         {
             try
             {
@@ -40,6 +50,8 @@ namespace AEPW.Application.Services.Sharepoint
                 );
 
                 _configuration = configuration;
+                _folderTrackingService = folderTrackingService;
+                _trackingPublisher = trackingPublisher;
 
                 //Console.WriteLine("_settings.TenantId = " + _settings.TenantId);
                 //Console.WriteLine("_settings.ClientId = " + _settings.ClientId); 
@@ -53,6 +65,14 @@ namespace AEPW.Application.Services.Sharepoint
             {
 
             }
+        }
+
+        /// <summary>
+        /// Gets the latest folder creation tracking data
+        /// </summary>
+        public FolderCreationTrackingDto? GetLatestFolderTracking()
+        {
+            return _latestFolderTracking;
         }
 
         // private async Task<DriveItem> CreateFolderIfNotExistsAsync(
@@ -129,7 +149,10 @@ namespace AEPW.Application.Services.Sharepoint
 
             // Check cache first.
             if (folderCache.TryGetValue(fullPath, out var cachedFolder))
+            {
+                _folderTrackingService.RecordFolderExisted(folderName, fullPath, cachedFolder.Id, cachedFolder.WebUrl);
                 return cachedFolder;
+            }
 
             DriveItem parentFolder;
 
@@ -171,6 +194,8 @@ namespace AEPW.Application.Services.Sharepoint
                     .Items[parentFolder.Id]
                     .Children
                     .PostAsync(newFolder);
+
+                _folderTrackingService.RecordFolderCreated(folderName, fullPath, result?.Id, result?.WebUrl);
             }
             catch (Microsoft.Kiota.Abstractions.ApiException ex) when (ex.ResponseStatusCode == 409)
             {
@@ -180,10 +205,18 @@ namespace AEPW.Application.Services.Sharepoint
                     .Root
                     .ItemWithPath(fullPath)
                     .GetAsync();
+
+                _folderTrackingService.RecordFolderExisted(folderName, fullPath, result?.Id, result?.WebUrl);
+            }
+            catch (Exception ex)
+            {
+                _folderTrackingService.RecordFolderFailed(folderName, fullPath, ex.Message);
+                throw;
             }
 
             if (result == null)
             {
+                _folderTrackingService.RecordFolderFailed(folderName, fullPath, "Failed to create or retrieve folder");
                 throw new InvalidOperationException(
                     $"Failed to create or retrieve folder: {fullPath}");
             }
@@ -216,6 +249,43 @@ namespace AEPW.Application.Services.Sharepoint
             folderCache[folderPath] = folder;
 
             return folder;
+        }
+
+        internal static async Task<List<QuarterSubfolderDto>> GetQuarterSubfoldersAsync(
+            GraphServiceClient graphClient, string driveId, string? quarterFolderId, string quarterPath)
+        {
+            if (string.IsNullOrWhiteSpace(quarterFolderId))
+                throw new InvalidOperationException("Quarter folder ID was not returned.");
+
+            var children = graphClient.Drives[driveId].Items[quarterFolderId].Children;
+            var page = await children.GetAsync(config =>
+                config.QueryParameters.Select = new[] { "id", "name", "folder", "webUrl" });
+            var subfolders = new List<QuarterSubfolderDto>();
+
+            while (true)
+            {
+                if (page?.Value == null)
+                    throw new InvalidOperationException("Unable to retrieve quarter folder children.");
+
+                foreach (var item in page.Value.Where(item => item.Folder != null))
+                {
+                    if (string.IsNullOrWhiteSpace(item.Name))
+                        throw new InvalidOperationException("A quarter subfolder has no name.");
+
+                    subfolders.Add(new QuarterSubfolderDto
+                    {
+                        FolderName = item.Name,
+                        FolderPath = $"{quarterPath}/{item.Name}",
+                        FolderId = item.Id,
+                        FolderUrl = item.WebUrl
+                    });
+                }
+
+                if (string.IsNullOrEmpty(page.OdataNextLink))
+                    return subfolders;
+
+                page = await children.WithUrl(page.OdataNextLink).GetAsync();
+            }
         }
 
 
@@ -286,37 +356,122 @@ namespace AEPW.Application.Services.Sharepoint
 
         // }
 
+        public async Task<string> CreateRootFolderForCorpInSharepoint(SharepointHierarchyFolderCreationDto project)
+        {
+            ArgumentNullException.ThrowIfNull(project);
+
+            if (string.IsNullOrWhiteSpace(project.Quarter))
+                throw new ArgumentException("Quarter is required.");
+
+            string projectFolderName = project.ImpactMasterId.ToString();
+            _folderTrackingService.StartTracking(projectFolderName, project.Quarter, "CORPORATE");
+            _latestFolderTracking = null;
+
+            try
+            {
+                var documentLibrary = await GetDocumentLibraryAsync();
+                var folderCache = new Dictionary<string, DriveItem>(
+                    StringComparer.OrdinalIgnoreCase);
+
+                DriveItem projectFolder = await CreateFolderIfNotExistsAsync(
+                    documentLibrary.Id,
+                    string.Empty,
+                    projectFolderName,
+                    folderCache);
+
+                DriveItem quarterFolder = await CreateFolderIfNotExistsAsync(
+                    documentLibrary.Id,
+                    projectFolderName,
+                    project.Quarter,
+                    folderCache);
+
+                try
+                {
+                    _folderTrackingService.GetCurrentTracking().Summary.QuarterSubfolders =
+                        await GetQuarterSubfoldersAsync(
+                            _graphServiceClient, documentLibrary.Id, quarterFolder.Id,
+                            $"{projectFolderName}/{project.Quarter}");
+                }
+                catch (Exception ex)
+                {
+                    _folderTrackingService.GetCurrentTracking().Summary.ErrorMessage = 
+                        $"Failed to retrieve quarter subfolders: {ex.Message}";
+                }
+
+                _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                
+                await _trackingPublisher.PublishFolderSummaryAsync(_latestFolderTracking);
+
+                return quarterFolder.WebUrl
+                    ?? throw new InvalidOperationException(
+                        "Quarter folder URL was not returned.");
+            }
+            finally
+            {
+                if (_latestFolderTracking == null)
+                {
+                    _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                }
+            }
+        }
+
         public async Task<string> CreateDataCollectionFolderInSharepoint(
             SharepointHierarchyFolderCreationDto project)
         {
             ArgumentNullException.ThrowIfNull(project);
 
-            if (string.IsNullOrWhiteSpace(project.ProjectPin))
-                throw new ArgumentException("ProjectPin is required.");
+            //if (string.IsNullOrWhiteSpace(project.ProjectPin))
+            //    throw new ArgumentException("ProjectPin is required.");
 
             if (string.IsNullOrWhiteSpace(project.Quarter))
                 throw new ArgumentException("Quarter is required.");
 
-            var documentLibrary = await GetDocumentLibraryAsync();
+            string projectFolderName = project.ImpactMasterId + (!String.IsNullOrEmpty(project.ProjectPin) ? ("_" + project.ProjectPin) : "");
+            //string projectFolderName = project.ImpactMasterId + (!String.IsNullOrEmpty(project.ProjectPin) ? ("_" + project.ProjectPin) : "");
 
-            var folderCache = new Dictionary<string, DriveItem>(
-                StringComparer.OrdinalIgnoreCase);
+            _folderTrackingService.StartTracking(projectFolderName, project.Quarter, "DataCollection");
+            _latestFolderTracking = null;
 
-            DriveItem projectFolder = await CreateFolderIfNotExistsAsync(
-                documentLibrary.Id,
-                string.Empty,
-                project.ProjectPin,
-                folderCache);
+            try
+            {
+                var documentLibrary = await GetDocumentLibraryAsync();
 
-            DriveItem quarterFolder = await CreateFolderIfNotExistsAsync(
-                documentLibrary.Id,
-                project.ProjectPin,
-                project.Quarter,
-                folderCache);
+                var folderCache = new Dictionary<string, DriveItem>(
+                    StringComparer.OrdinalIgnoreCase);
 
-            return quarterFolder.WebUrl
-                ?? throw new InvalidOperationException(
-                    "Quarter folder URL was not returned.");
+
+                DriveItem projectFolder = await CreateFolderIfNotExistsAsync(
+                    documentLibrary.Id,
+                    string.Empty,
+                    projectFolderName,
+                    folderCache);
+
+                DriveItem quarterFolder = await CreateFolderIfNotExistsAsync(
+                    documentLibrary.Id,
+                    projectFolderName,
+                    project.Quarter,
+                    folderCache);
+
+                _folderTrackingService.GetCurrentTracking().Summary.QuarterSubfolders =
+                    await GetQuarterSubfoldersAsync(
+                        _graphServiceClient, documentLibrary.Id, quarterFolder.Id,
+                        $"{projectFolderName}/{project.Quarter}");
+
+                _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                
+                await _trackingPublisher.PublishFolderSummaryAsync(_latestFolderTracking);
+
+                return quarterFolder.WebUrl
+                    ?? throw new InvalidOperationException(
+                        "Quarter folder URL was not returned.");
+            }
+            finally
+            {
+                if (_latestFolderTracking == null)
+                {
+                    _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                }
+            }
         }
 
         // public async Task<string> CreateLaunchFoldersInSharepoint(SharepointHierarchyFolderCreationDto project, string recordType)
@@ -462,110 +617,143 @@ namespace AEPW.Application.Services.Sharepoint
             if (string.IsNullOrWhiteSpace(recordType))
                 throw new ArgumentException("RecordType is required.");
 
-            var documentLibrary = await GetDocumentLibraryAsync();
+            //string projectPin = string.Equals(recordType, "corporate", StringComparison.OrdinalIgnoreCase) 
+            //    ? project.Title 
+            //    : project.ProjectPin;
 
-            var folderCache = new Dictionary<string, DriveItem>(
-                StringComparer.OrdinalIgnoreCase);
+            string projectFolderName = project.ImpactMasterId + (!String.IsNullOrEmpty(project.ProjectPin) ? ("_" + project.ProjectPin) : "");
 
-            // Determine project folder name.
-            string projectFolderName = string.Equals(
-                recordType,
-                "corporate",
-                StringComparison.OrdinalIgnoreCase)
-                    ? project.Title
-                    : project.ProjectPin;
-
-            if (string.IsNullOrWhiteSpace(projectFolderName))
-                throw new ArgumentException("Project folder name is required.");
-
-            // 1. Create Project and Quarter folders.
-            DriveItem quarterFolder = await CreateFolderIfNotExistsAsync(
-                documentLibrary.Id,
-                string.Empty,
-                projectFolderName,
-                folderCache);
-
-            quarterFolder = await CreateFolderIfNotExistsAsync(
-                documentLibrary.Id,
-                projectFolderName,
-                project.Quarter,
-                folderCache);
-
-            string topicParentPath =
-                $"{projectFolderName}/{project.Quarter}";
-
-            // 2. Process Topics and associated metrics.
-            foreach (var topic in project.Topics ?? Enumerable.Empty<dynamic>())
+            if (String.IsNullOrEmpty(project.ProjectPin))
             {
-                if (string.IsNullOrWhiteSpace(topic.TopicName))
-                    continue;
+                Console.WriteLine("Corporate found:" + project.ImpactMasterId);
+            }
 
-                string topicPath =
-                    $"{topicParentPath}/{topic.TopicName}";
+            _folderTrackingService.StartTracking(projectFolderName, project.Quarter, recordType);
+            _latestFolderTracking = null;
 
-                // Create Topic folder.
-                await CreateFolderIfNotExistsAsync(
+            try
+            {
+                var documentLibrary = await GetDocumentLibraryAsync();
+
+                var folderCache = new Dictionary<string, DriveItem>(
+                    StringComparer.OrdinalIgnoreCase);
+
+                // Determine project folder name.
+                //string projectFolderName = string.Equals(
+                //    recordType,
+                //    "corporate",
+                //    StringComparison.OrdinalIgnoreCase)
+                //        ? project.Title
+                //        : project.ProjectPin;
+                 
+
+                if (string.IsNullOrWhiteSpace(projectFolderName))
+                    throw new ArgumentException("Project folder name is required.");
+
+                // 1. Create Project and Quarter folders.
+                DriveItem quarterFolder = await CreateFolderIfNotExistsAsync(
                     documentLibrary.Id,
-                    topicParentPath,
-                    topic.TopicName,
+                    string.Empty,
+                    projectFolderName,
                     folderCache);
 
-                // 3. Process matching Parent Metric folders.
-                foreach (var metric in project.L1MetricCodes)
+                quarterFolder = await CreateFolderIfNotExistsAsync(
+                    documentLibrary.Id,
+                    projectFolderName,
+                    project.Quarter,
+                    folderCache);
+
+                string topicParentPath =
+                    $"{projectFolderName}/{project.Quarter}";
+
+                // 2. Process Topics and associated metrics.
+                foreach (var topic in project.Topics ?? Enumerable.Empty<dynamic>())
                 {
-                    string parentMetricCode = metric.Key;
-
-                    var parentMetric = metric.Value;
-
-                    if (!string.Equals(
-                        parentMetric.CategoryCode,
-                        topic.TopicName,
-                        StringComparison.OrdinalIgnoreCase))
-                    {
+                    if (string.IsNullOrWhiteSpace(topic.TopicName))
                         continue;
-                    }
 
-                    string metricPath =
-                        $"{topicPath}/{parentMetricCode}";
+                    string topicPath =
+                        $"{topicParentPath}/{topic.TopicName}";
 
-                    // Create Parent Metric folder.
+                    // Create Topic folder.
                     await CreateFolderIfNotExistsAsync(
                         documentLibrary.Id,
-                        topicPath,
-                        parentMetricCode,
+                        topicParentPath,
+                        topic.TopicName,
                         folderCache);
 
-                    // 4. Process L1 Metric folders.
-                    foreach (var l1Metric in parentMetric.L1MetricCodes)
+                    // 3. Process matching Parent Metric folders.
+                    foreach (var metric in project.L1MetricCodes)
                     {
-                        string l1MetricPath =
-                            $"{metricPath}/{l1Metric.MetricCode}";
+                        string parentMetricCode = metric.Key;
 
+                        var parentMetric = metric.Value;
+
+                        if (!string.Equals(
+                            parentMetric.CategoryCode,
+                            topic.TopicName,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+
+                        string metricPath =
+                            $"{topicPath}/{parentMetricCode}";
+
+                        // Create Parent Metric folder.
                         await CreateFolderIfNotExistsAsync(
                             documentLibrary.Id,
-                            metricPath,
-                            l1Metric.MetricCode,
+                            topicPath,
+                            parentMetricCode,
                             folderCache);
 
-                        // 5. Process Evidence Type folders.
-                        foreach (string evidenceCode in
-                            l1Metric.EvidenceTypeCodes
-                                .Where(x => !string.IsNullOrWhiteSpace(x))
-                                .Distinct(StringComparer.OrdinalIgnoreCase))
+                        // 4. Process L1 Metric folders.
+                        foreach (var l1Metric in parentMetric.L1MetricCodes)
                         {
+                            string l1MetricPath =
+                                $"{metricPath}/{l1Metric.MetricCode}";
+
                             await CreateFolderIfNotExistsAsync(
                                 documentLibrary.Id,
-                                l1MetricPath,
-                                evidenceCode,
+                                metricPath,
+                                l1Metric.MetricCode,
                                 folderCache);
+
+                            // 5. Process Evidence Type folders.
+                            foreach (string evidenceCode in
+                                l1Metric.EvidenceTypeCodes
+                                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                                    .Distinct(StringComparer.OrdinalIgnoreCase))
+                            {
+                                await CreateFolderIfNotExistsAsync(
+                                    documentLibrary.Id,
+                                    l1MetricPath,
+                                    evidenceCode,
+                                    folderCache);
+                            }
                         }
                     }
                 }
-            }
 
-            return quarterFolder.WebUrl
-                ?? throw new InvalidOperationException(
-                    "Quarter folder URL was not returned.");
+                _folderTrackingService.GetCurrentTracking().Summary.QuarterSubfolders =
+                    await GetQuarterSubfoldersAsync(
+                        _graphServiceClient, documentLibrary.Id, quarterFolder.Id, topicParentPath);
+
+                _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                
+                await _trackingPublisher.PublishFolderSummaryAsync(_latestFolderTracking);
+
+                return quarterFolder.WebUrl
+                    ?? throw new InvalidOperationException(
+                        "Quarter folder URL was not returned.");
+            }
+            finally
+            {
+                if (_latestFolderTracking == null)
+                {
+                    _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                }
+            }
         }
 
 
@@ -807,6 +995,69 @@ namespace AEPW.Application.Services.Sharepoint
             }
 
             return documentLibrary;
+        }
+
+
+
+        public async Task<string> RenameAllSharepointFolders(
+         
+        List<ImpactMasterLookupDto> param)
+        {
+            var documentLibrary = await GetDocumentLibraryAsync();
+            var site = await GetSiteAsync();
+
+            string fileName = String.Empty;
+            string quarterFolderUrl;
+            string driveId = documentLibrary.Id;
+
+            int renamedCount = 0;
+            int failedToRenameCount = 0;
+            //for (i = 0; i <= 10; i++)
+            foreach (ImpactMasterLookupDto item in param)
+            {
+                try
+                {
+                    
+                    //var folder = await _graphServiceClient
+                    //    .Drives[driveId]
+                    //    .Root
+                    //    .ItemWithPath(item.Pin)
+                    //    .GetAsync();
+                    
+                    var folder = await _graphServiceClient
+                        .Drives[driveId]
+                        .Root
+                        .ItemWithPath(item.ImpactMasterId)
+                        .GetAsync();
+
+                    if (folder == null)
+                        continue;
+
+                    var update = new DriveItem
+                    {
+                        Name = item.ImpactMasterId.ToString() + (String.IsNullOrEmpty(item.Pin) ? ("") : ("_" + item.Pin))
+                    };
+
+                    await _graphServiceClient
+                        .Drives[driveId]
+                        .Items[folder.Id]
+                        .PatchAsync(update);
+
+                    renamedCount = renamedCount + 1;
+                }
+                catch (Exception ex)
+                {
+                    //throw (ex);
+                    failedToRenameCount = failedToRenameCount + 1;
+                    // log and continue
+                }
+            }
+
+            string response = "failed to rename:" + failedToRenameCount + ", Successfully renamed: " + renamedCount;
+
+            Console.WriteLine(response);
+
+            return response;
         }
     }
 }

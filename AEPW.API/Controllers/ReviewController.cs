@@ -461,7 +461,16 @@ namespace AEPW.API.Controllers
 
             if (result.Success)
             {
-                await _reviewService.UpdateTemplateExcelForReview(reviewId, file);
+                try
+                {
+                    await _reviewService.UpdateTemplateExcelForReview(reviewId, file);
+
+                }
+
+                catch (Exception e)
+                {
+
+                }
             }
 
             return Ok(result);
@@ -544,6 +553,27 @@ namespace AEPW.API.Controllers
 
             return Ok(result);
         }
+
+
+        [HttpPost("RenameAllSharepointFolders")]
+        public async Task<IActionResult> RenameAllSharepointFolders()
+        {
+
+            try
+            {
+
+                string response = await _reviewService.RenameAllSharepointFolders();
+                return Ok(new ApiResponse<string>() { Data = response });
+            }
+
+            catch (Exception e)
+            {
+                return BadRequest(e);
+
+            }
+        }
+
+
 
         [HttpDelete("DeleteReviewMetricEvidence/{itemId}")]
         public async Task<IActionResult> DeleteReviewMetricEvidence(string itemId)

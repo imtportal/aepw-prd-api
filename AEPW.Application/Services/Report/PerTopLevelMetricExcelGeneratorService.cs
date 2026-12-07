@@ -30,7 +30,8 @@ namespace AEPW.Application.Services.Report
 
     private const int HeaderRow = 3;
     private const int FirstProjectRow = 4;
- 
+
+    // Evidence Rating is now Risk Adjusment 
 
     // =========================================================
     // CONSTRUCTOR
@@ -738,7 +739,12 @@ namespace AEPW.Application.Services.Report
       }
       else
       {
-        cell.Clear();
+        cell.Value =
+            "-";
+
+        cell.Style.Alignment.Horizontal =
+            XLAlignmentHorizontalValues.Center;
+        //cell.Clear();
       }
     }
 
@@ -854,7 +860,7 @@ namespace AEPW.Application.Services.Report
           $"{metricCode} Baseline (Annual)";
 
       worksheet.Cell(HeaderRow, startColumn + 2).Value =
-          $"{metricCode} Evidence Rating %";
+          $"{metricCode} Risk Adjustment %";
 
       worksheet.Cell(HeaderRow, startColumn + 3).Value =
           $"{metricCode} (Risk Adjusted)";
@@ -1061,7 +1067,7 @@ namespace AEPW.Application.Services.Report
 
       worksheet.Cell(
           row,
-          startColumn + 1)
+          startColumn + 2)
           .Clear();
 
 
@@ -1079,7 +1085,7 @@ namespace AEPW.Application.Services.Report
 
       worksheet.Cell(
           row,
-          startColumn + 2)
+          startColumn + 3)
           .Value =
           riskAdjustedTotal;
 
@@ -1092,7 +1098,7 @@ namespace AEPW.Application.Services.Report
 
       worksheet.Cell(
           row,
-          startColumn + 3)
+          startColumn + 4)
           .Clear();
 
 
@@ -1310,6 +1316,7 @@ namespace AEPW.Application.Services.Report
       cell.Style.NumberFormat.Format = "#,##0.000";
     }
 
+
     private void SetPercentageValue(
     IXLWorksheet worksheet,
     int row,
@@ -1320,13 +1327,10 @@ namespace AEPW.Application.Services.Report
 
       if (value.HasValue)
       {
-        // Truncate percentage to 3 decimal places (without rounding)
-        decimal truncatedValue =
-            Math.Truncate(value.Value * 1000m) / 1000m;
+        // Preserve the original percentage value
+        cell.Value = value.Value / 100m;
 
-        // Convert percentage to Excel percentage format
-        cell.Value = truncatedValue / 100m;
-
+        // Display 3 decimal places
         cell.Style.NumberFormat.Format = "0.000%";
 
         cell.Style.Alignment.Horizontal =
@@ -1334,9 +1338,44 @@ namespace AEPW.Application.Services.Report
       }
       else
       {
-        cell.Clear();
+        cell.Value = "-";
+
+        cell.Style.Alignment.Horizontal =
+            XLAlignmentHorizontalValues.Center;
       }
     }
+
+    //private void SetPercentageValue(
+    //IXLWorksheet worksheet,
+    //int row,
+    //int column,
+    //decimal? value)
+    //{
+    //  var cell = worksheet.Cell(row, column);
+
+    //  if (value.HasValue)
+    //  {
+    //    // Truncate percentage to 3 decimal places (without rounding)
+    //    decimal truncatedValue =
+    //        Math.Truncate(value.Value * 1000m) / 1000m;
+
+    //    // Convert percentage to Excel percentage format
+    //    cell.Value = truncatedValue / 100m;
+
+    //    cell.Style.NumberFormat.Format = "0.000%";
+
+    //    cell.Style.Alignment.Horizontal =
+    //        XLAlignmentHorizontalValues.Right;
+    //  }
+    //  else
+    //  {
+    //    cell.Value = "-";
+
+    //    cell.Style.Alignment.Horizontal =
+    //        XLAlignmentHorizontalValues.Center;
+    //    //cell.Clear();
+    //  }
+    //}
 
   }
 }

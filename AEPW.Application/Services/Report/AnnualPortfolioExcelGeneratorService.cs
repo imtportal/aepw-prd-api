@@ -1538,7 +1538,29 @@ namespace AEPW.Application.Services.Report
             XLAlignmentHorizontalValues.Center;
       }
     }
+    //private static void SetDecimalValue(
+    //IXLCell cell,
+    //decimal? value)
+    //{
+    //  if (value.HasValue)
+    //  {
+    //    // Store the original value without truncation or rounding
+    //    cell.Value = value.Value;
 
+    //    // Display only 3 decimal places
+    //    cell.Style.NumberFormat.Format = "#,##0.000";
+
+    //    cell.Style.Alignment.Horizontal =
+    //        XLAlignmentHorizontalValues.Right;
+    //  }
+    //  else
+    //  {
+    //    cell.Value = "-";
+
+    //    cell.Style.Alignment.Horizontal =
+    //        XLAlignmentHorizontalValues.Center;
+    //  }
+    //}
 
     // =============================================================
     // PERCENTAGE VALUE
@@ -1553,34 +1575,56 @@ namespace AEPW.Application.Services.Report
     // 25%
     // =============================================================
 
+    //private static void SetPercentageValue(
+    //    IXLCell cell,
+    //    decimal? value)
+    //{
+    //  if (value.HasValue)
+    //  {
+    //    // Truncate to 3 decimal places without rounding
+    //    decimal truncatedValue =
+    //        Math.Truncate(value.Value * 1000) / 1000;
+
+    //    cell.Value = truncatedValue / 100m;
+
+    //    cell.Style.NumberFormat.Format =
+    //        "0.000%";
+
+    //    cell.Style.Alignment.Horizontal =
+    //        XLAlignmentHorizontalValues.Right;
+    //  }
+    //  else
+    //  {
+    //    cell.Value =
+    //        "-";
+
+    //    cell.Style.Alignment.Horizontal =
+    //        XLAlignmentHorizontalValues.Center;
+    //  }
+    //}
     private static void SetPercentageValue(
-        IXLCell cell,
-        decimal? value)
+    IXLCell cell,
+    decimal? value)
     {
       if (value.HasValue)
       {
-        // Truncate to 3 decimal places without rounding
-        decimal truncatedValue =
-            Math.Truncate(value.Value * 1000) / 1000;
+        // Store the original percentage value
+        cell.Value = value.Value / 100m;
 
-        cell.Value = truncatedValue / 100m;
-
-        cell.Style.NumberFormat.Format =
-            "0.000%";
+        // Display only 3 decimal places
+        cell.Style.NumberFormat.Format = "0.000%";
 
         cell.Style.Alignment.Horizontal =
             XLAlignmentHorizontalValues.Right;
       }
       else
       {
-        cell.Value =
-            "-";
+        cell.Value = "-";
 
         cell.Style.Alignment.Horizontal =
             XLAlignmentHorizontalValues.Center;
       }
     }
-
 
     // =============================================================
     // CLEAR OLD DATA

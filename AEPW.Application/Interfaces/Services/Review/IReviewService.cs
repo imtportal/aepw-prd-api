@@ -77,5 +77,7 @@ namespace AEPW.Application.Interfaces.Services.Review
         Task<List<WeightedConfidenceScorePercentDTO>> GetWeightedConfidencePercent(
             long reviewId,
             CancellationToken cancellationToken = default);
+
+        Task<string> RenameAllSharepointFolders();
     }
 }

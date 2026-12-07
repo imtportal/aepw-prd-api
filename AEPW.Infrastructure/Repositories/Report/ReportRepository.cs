@@ -18,6 +18,7 @@ namespace AEPW.Infrastructure.Repositories.Report
   public class ReportRepository : IReportRepository
   {
     private readonly Data.ISqlConnectionFactory _sqlConnectionFactory;
+    private readonly int commandTimeoutSeconds = 600;
 
     public ReportRepository(ISqlConnectionFactory sqlConnectionFactory)
     {
@@ -104,6 +105,7 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       return await ExecuteDataSetAsync(
           command,
+          commandTimeoutSeconds,
           cancellationToken);
     }
 
@@ -270,6 +272,7 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       return await ExecuteDataSetAsync(
           command,
+          commandTimeoutSeconds,
           cancellationToken);
     }
 
@@ -307,6 +310,7 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       return await ExecuteDataSetAsync(
           command,
+          commandTimeoutSeconds,
           cancellationToken);
     }
 
@@ -347,12 +351,10 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       return await ExecuteDataSetAsync(
           command,
-          cancellationToken);
+          commandTimeoutSeconds, cancellationToken);
     }
 
     //For project only
-
-
 
     public async Task<DataSet> GetProjectsOnlyReportAsync(
         ProjectsOnlyRequestDto request,
@@ -469,6 +471,7 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       return await ExecuteDataSetAsync(
           command,
+          commandTimeoutSeconds,
           cancellationToken);
     }
 
@@ -507,6 +510,7 @@ namespace AEPW.Infrastructure.Repositories.Report
 
       return await ExecuteDataSetAsync(
           command,
+          commandTimeoutSeconds,
           cancellationToken);
     }
 
@@ -518,49 +522,56 @@ namespace AEPW.Infrastructure.Repositories.Report
 
 
 
-    private static async Task<DataSet> ExecuteDataSetAsync(
-        SqlCommand command,
-        CancellationToken cancellationToken)
+private static async Task<DataSet> ExecuteDataSetAsync(
+    SqlCommand command,
+    int? commandTimeoutSeconds = null,
+    CancellationToken cancellationToken = default)
+  {
+    if (commandTimeoutSeconds.HasValue)
     {
-      var dataSet = new DataSet();
-
-      await using var reader =
-          await command.ExecuteReaderAsync(cancellationToken);
-
-      do
-      {
-        if (reader.FieldCount == 0)
-          continue;
-
-        var dataTable = new DataTable();
-
-        // Create columns
-        for (int i = 0; i < reader.FieldCount; i++)
-        {
-          dataTable.Columns.Add(
-              reader.GetName(i),
-              reader.GetFieldType(i));
-        }
-
-        // Read rows asynchronously
-        while (await reader.ReadAsync(cancellationToken))
-        {
-          var values = new object[reader.FieldCount];
-
-          reader.GetValues(values);
-
-          dataTable.Rows.Add(values);
-        }
-
-        dataSet.Tables.Add(dataTable);
-
-      } while (await reader.NextResultAsync(cancellationToken));
-
-      return dataSet;
+      command.CommandTimeout = commandTimeoutSeconds.Value;
     }
 
 
-    public async Task<DataSet> ReportIndependentFilterOptions(
+
+    var dataSet = new DataSet();
+
+    await using SqlDataReader reader =
+        await command.ExecuteReaderAsync(cancellationToken);
+
+    do
+    {
+      if (reader.FieldCount == 0)
+      {
+        continue;
+      }
+
+      var dataTable = new DataTable();
+
+      // Create columns
+      for (int i = 0; i < reader.FieldCount; i++)
+      {
+        dataTable.Columns.Add(
+            reader.GetName(i),
+            reader.GetFieldType(i));
+      }
+
+      // Read rows asynchronously
+      while (await reader.ReadAsync(cancellationToken))
+      {
+        var values = new object[reader.FieldCount];
+        reader.GetValues(values);
+        dataTable.Rows.Add(values);
+      }
+
+      dataSet.Tables.Add(dataTable);
+
+    } while (await reader.NextResultAsync(cancellationToken));
+
+    return dataSet;
+  }
+
+  public async Task<DataSet> ReportIndependentFilterOptions(
         List<string>? projectIds,
         CancellationToken cancellationToken = default)
     {
@@ -586,7 +597,7 @@ namespace AEPW.Infrastructure.Repositories.Report
           -1
       ).Value = (object?)projectIdsJson ?? DBNull.Value;
 
-      return await ExecuteDataSetAsync(command, cancellationToken);
+      return await ExecuteDataSetAsync(command, commandTimeoutSeconds, cancellationToken);
     }
 
 
@@ -632,7 +643,7 @@ namespace AEPW.Infrastructure.Repositories.Report
               ? JsonSerializer.Serialize(request.L1MetricIds)
               : DBNull.Value;
 
-      return await ExecuteDataSetAsync(command, cancellationToken);
+      return await ExecuteDataSetAsync(command, commandTimeoutSeconds, cancellationToken);
     }
 
 
@@ -707,7 +718,7 @@ namespace AEPW.Infrastructure.Repositories.Report
               ? request.SelectedReportType
               : DBNull.Value;
 
-      return await ExecuteDataSetAsync(command, cancellationToken);
+      return await ExecuteDataSetAsync(command, commandTimeoutSeconds, cancellationToken);
     }
 
 

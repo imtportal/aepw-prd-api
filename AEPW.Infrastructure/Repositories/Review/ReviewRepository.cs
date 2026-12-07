@@ -1559,6 +1559,7 @@ namespace AEPW.Infrastructure.Repositories.Review
 
                     result = new ReviewMetricDetailsForEvidenceUploadDto()
                     {
+                        ImpactMasterId = metricDetailsRow.Field<long>("ImpactMasterId"),
                         ProjectPin = metricDetailsRow.Field<string>("ProjectPin"),
                         Quarter = metricDetailsRow.Field<string>("Quarter"),
                         CategoryCode = metricDetailsRow.Field<string>("CategoryCode"),
@@ -3288,16 +3289,30 @@ namespace AEPW.Infrastructure.Repositories.Review
 
                 DataTable dataTable = ds.Tables[0];
 
+                WeightedConfidenceScorePercentDTO percentDto; 
                 foreach (DataRow row in dataTable.Rows)
                 {
+                    percentDto = new WeightedConfidenceScorePercentDTO()
+                    {
+                        MetricCode = row.Field<string>("MetricCode"),
+                        WeightedConfidenceScore = row.Field<decimal?>("WeightedConfidenceScore"),
+                        WeightedConfidencePercent = row.Field<decimal?>("WeightedConfidencePercent"),
+                        EvidencedPercent = row.Field<decimal?>("EvidencedPercent"),
+                    };
+
+                    try
+                    {
+                        decimal? evidenced = row.Field<decimal?>("Evidenced");
+
+                        percentDto.Evidenced = evidenced;
+                    }
+                    catch(Exception e)
+                    {
+
+                    }
+
                     result.Add(
-                        new WeightedConfidenceScorePercentDTO()
-                        {
-                            MetricCode = row.Field<string>("MetricCode"),
-                            WeightedConfidenceScore = row.Field<decimal?> ("WeightedConfidenceScore"),
-                            WeightedConfidencePercent = row.Field<decimal?> ("WeightedConfidencePercent"),
-                            EvidencedPercent = row.Field<decimal?> ("EvidencedPercent"),
-                        }    
+                        percentDto
                     );
                 }
 
@@ -3305,5 +3320,50 @@ namespace AEPW.Infrastructure.Repositories.Review
 
             return result;
         }
+
+        public async Task<List<ImpactMasterLookupDto>> GetDistinctPinAndImpactMasterIds()
+        {
+            List<ImpactMasterLookupDto> result = new List<ImpactMasterLookupDto>();
+            await using var connection =
+                await _sqlConnectionFactory
+                    .CreateOpenConnectionAsync();
+
+            await using var command = new SqlCommand(
+                StoredProcedures.Review.GetDistinctPinAndImpactMasterIds,
+                connection);
+
+            command.CommandType =
+                System.Data.CommandType.StoredProcedure;
+
+
+
+
+            DataSet ds = new DataSet();
+            await Task.Run(() =>
+            {
+                using var adapter = new SqlDataAdapter(command);
+                adapter.Fill(ds);
+
+
+                DataTable dataTable = ds.Tables[0];
+
+                DataRowCollection rows = dataTable.Rows;
+
+                foreach(DataRow row in rows)
+                {
+                    result.Add(
+                        new ImpactMasterLookupDto()
+                        {
+                            ImpactMasterId = row.Field<string>("ImpactMasterId"),
+                            Pin = row.Field<string>("Pin")
+                        }    
+                    );
+                }
+            });
+
+            return result;
+        }
+            
+
     }
 }
