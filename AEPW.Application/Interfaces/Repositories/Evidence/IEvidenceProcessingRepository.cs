@@ -53,10 +53,12 @@ public interface IEvidenceProcessingRepository
 
     /// <summary>
     /// Updates the Evidence row's review flag, status, evidenced value, validation
-    /// result, and IsWithinReporting flag after processing. <paramref name="statusCode"/>
-    /// must be a valid EVIDENCE-module StatusCode from MasterStatus (see
-    /// <see cref="AEPW.Domain.Constants.EvidenceStatuses"/>) - the stored procedure
-    /// resolves it to the int StatusId stored on Evidence.Status.
+    /// result, IsWithinReporting flag, and average confidence score after processing.
+    /// <paramref name="statusCode"/> must be a valid EVIDENCE-module StatusCode from
+    /// MasterStatus (see <see cref="AEPW.Domain.Constants.EvidenceStatuses"/>) - the
+    /// stored procedure resolves it to the int StatusId stored on Evidence.Status.
+    /// <paramref name="averageConfidenceScore"/> is null when no value-present field carried
+    /// a confidence score (agent did not emit confidence values). Stored as Decimal(18,2).
     /// </summary>
     Task UpdateProcessingResultAsync(
         long evidenceId,
@@ -65,6 +67,7 @@ public interface IEvidenceProcessingRepository
         string? evidencedValue,
         string? validationResult,
         bool isWithinReporting,
+        decimal? averageConfidenceScore,
         long updatedBy,
         CancellationToken cancellationToken = default);
 

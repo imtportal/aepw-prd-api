@@ -13,4 +13,8 @@ public sealed class ReviewEvidenceStatusDto
     public string StatusDisplayValue { get; set; } = string.Empty;
     public string StatusBadgeColor { get; set; } = string.Empty;
     public string StatusTextColor { get; set; } = string.Empty;
+
+
+    public decimal? AvgConfidenceScore { get; set; }
+
 }

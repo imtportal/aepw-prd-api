@@ -193,6 +193,7 @@ public sealed class EvidenceProcessingRepository : BaseRepository, IEvidenceProc
         string? evidencedValue,
         string? validationResult,
         bool isWithinReporting,
+        decimal? averageConfidenceScore,
         long updatedBy,
         CancellationToken cancellationToken = default)
     {
@@ -209,6 +210,7 @@ public sealed class EvidenceProcessingRepository : BaseRepository, IEvidenceProc
         command.AddInputParamNullable("@EvidencedValue", SqlDbType.NVarChar, evidencedValue);
         command.AddInputParamNullable("@ValidationResult", SqlDbType.NVarChar, validationResult);
         command.AddInputParam("@IsWithinReporting", SqlDbType.Bit, isWithinReporting);
+        command.AddInputParamNullable("@AverageConfidenceScore", SqlDbType.Decimal, averageConfidenceScore);
         command.AddInputParam("@UpdatedBy", SqlDbType.BigInt, updatedBy);
 
         try

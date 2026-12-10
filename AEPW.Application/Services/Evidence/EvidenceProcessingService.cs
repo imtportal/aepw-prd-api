@@ -134,12 +134,13 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
 
                 await _evidenceProcessingRepository.UpdateProcessingResultAsync(
                     request.EvidenceId,
-                    isReviewRequired:  false,
-                    statusCode:        EvidenceStatuses.Duplicate,
-                    evidencedValue:    null,
-                    validationResult:  duplicateNote,
-                    isWithinReporting: true,
-                    updatedBy:         _settings.EvidenceServiceUserId,
+                    isReviewRequired:        false,
+                    statusCode:              EvidenceStatuses.Duplicate,
+                    evidencedValue:          null,
+                    validationResult:        duplicateNote,
+                    isWithinReporting:       true,
+                    averageConfidenceScore:  null,
+                    updatedBy:               _settings.EvidenceServiceUserId,
                     cancellationToken);
 
                 stopwatch.Stop();
@@ -563,12 +564,13 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
 
                 await _evidenceProcessingRepository.UpdateProcessingResultAsync(
                     request.EvidenceId,
-                    isReviewRequired:  false,
-                    statusCode:        EvidenceStatuses.Duplicate,
-                    evidencedValue:    null,
-                    validationResult:  poNote,
-                    isWithinReporting: true,
-                    updatedBy:         _settings.EvidenceServiceUserId,
+                    isReviewRequired:        false,
+                    statusCode:              EvidenceStatuses.Duplicate,
+                    evidencedValue:          null,
+                    validationResult:        poNote,
+                    isWithinReporting:       true,
+                    averageConfidenceScore:  null,
+                    updatedBy:               _settings.EvidenceServiceUserId,
                     cancellationToken);
 
                 stopwatch.Stop();
@@ -638,6 +640,7 @@ public sealed class EvidenceProcessingService : IEvidenceProcessingService
                 evidencedValue,
                 parseResult.ValidationResult,
                 isWithinReporting,
+                (decimal?)avgConfidence,
                 _settings.EvidenceServiceUserId,
                 cancellationToken);
 

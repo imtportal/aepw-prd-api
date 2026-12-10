@@ -366,6 +366,7 @@ namespace AEPW.Infrastructure.Repositories.Review
                         EvidenceTypeDescription = row.Field<string?>("EvidenceTypeDescription"),
 
                         EvidencedValue = row.Field<string>("EvidencedValue"),
+                        AvgConfidenceScore = row.Field<decimal?>("AvgConfidenceScore"),
                         Contribution = row.Field<decimal?>("contribution")
 
 
@@ -828,7 +829,9 @@ namespace AEPW.Infrastructure.Repositories.Review
             command.CommandType =
                 System.Data.CommandType.StoredProcedure;
 
-            command.Parameters.AddWithValue("@commentsJSON", JsonSerializer.Serialize(reqBody));
+            string commentsJson = JsonSerializer.Serialize(reqBody);
+
+            command.Parameters.AddWithValue("@commentsJSON", commentsJson);
 
             DataSet ds = new DataSet();
             await Task.Run(() =>
@@ -3241,6 +3244,7 @@ namespace AEPW.Infrastructure.Repositories.Review
             var evidenceTypeDescription = reader.GetOrdinal("EvidenceTypeDescription");
             var contribution = reader.GetOrdinal("Contribution");
             var evidencedValue = reader.GetOrdinal("EvidencedValue");
+            var avgConfidenceScore = reader.GetOrdinal("AvgConfidenceScore");
 
             while (await reader.ReadAsync(cancellationToken))
             {
@@ -3255,7 +3259,9 @@ namespace AEPW.Infrastructure.Repositories.Review
                     Status = reader.IsDBNull(statusOrdinal) ? null : Convert.ToInt32(reader.GetValue(statusOrdinal)),
                     StatusDisplayValue = reader.IsDBNull(displayValueOrdinal) ? string.Empty : reader.GetString(displayValueOrdinal),
                     StatusBadgeColor = reader.IsDBNull(badgeColorOrdinal) ? string.Empty : reader.GetString(badgeColorOrdinal),
-                    StatusTextColor = reader.IsDBNull(textColorOrdinal) ? string.Empty : reader.GetString(textColorOrdinal)
+                    StatusTextColor = reader.IsDBNull(textColorOrdinal) ? string.Empty : reader.GetString(textColorOrdinal),
+
+                    AvgConfidenceScore = reader.IsDBNull(avgConfidenceScore) ? null : reader.GetDecimal(avgConfidenceScore)
                 });
             }
 
