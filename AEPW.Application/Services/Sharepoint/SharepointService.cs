@@ -3,6 +3,7 @@ using AEPW.Application.DTOs.Review;
 using AEPW.Application.DTOs.Sharepoint;
 using AEPW.Application.Interfaces.Services.SharepointService;
 using AEPW.Application.Interfaces.Services.FolderTracking;
+using AEPW.Application.Interfaces.Repositories.FolderTracking;
 using AEPW.Domain.Models.Sharepoint;
 using Azure.Core;
 using Azure.Identity;
@@ -30,41 +31,33 @@ namespace AEPW.Application.Services.Sharepoint
         private readonly SharePointSettings _settings;
         private readonly IConfiguration _configuration;
         private readonly IFolderTrackingService _folderTrackingService;
-        private readonly SharePointFolderTrackingPublisher _trackingPublisher;
+        private readonly IFolderTrackingRepository _folderTrackingRepository;
         private FolderCreationTrackingDto? _latestFolderTracking;
 
         public SharepointService(
             IOptions<SharePointSettings> options, 
             IConfiguration configuration,
             IFolderTrackingService folderTrackingService,
-            SharePointFolderTrackingPublisher trackingPublisher)
+            IFolderTrackingRepository folderTrackingRepository)
+            : this(options, configuration, folderTrackingService, folderTrackingRepository,
+                new GraphServiceClient(
+                    new ClientSecretCredential(options.Value.TenantId, options.Value.ClientId, options.Value.ClientSecret),
+                    new[] { "https://graph.microsoft.com/.default" }))
         {
-            try
-            {
-                _settings = options.Value;
+        }
 
-                var credential = new ClientSecretCredential(
-                    _settings.TenantId,
-                    _settings.ClientId,
-                    _settings.ClientSecret
-                );
-
-                _configuration = configuration;
-                _folderTrackingService = folderTrackingService;
-                _trackingPublisher = trackingPublisher;
-
-                //Console.WriteLine("_settings.TenantId = " + _settings.TenantId);
-                //Console.WriteLine("_settings.ClientId = " + _settings.ClientId); 
-                //Console.WriteLine("_settings.ClientSecret = " + _settings.ClientSecret); 
-
-                _graphServiceClient = new GraphServiceClient(credential, new[] { "https://graph.microsoft.com/.default" });
-
-            }
-
-            catch (Exception ex)
-            {
-
-            }
+        internal SharepointService(
+            IOptions<SharePointSettings> options,
+            IConfiguration configuration,
+            IFolderTrackingService folderTrackingService,
+            IFolderTrackingRepository folderTrackingRepository,
+            GraphServiceClient graphServiceClient)
+        {
+            _settings = options.Value;
+            _configuration = configuration;
+            _folderTrackingService = folderTrackingService;
+            _folderTrackingRepository = folderTrackingRepository;
+            _graphServiceClient = graphServiceClient;
         }
 
         /// <summary>
@@ -137,93 +130,85 @@ namespace AEPW.Application.Services.Sharepoint
             string folderName,
             Dictionary<string, DriveItem> folderCache)
         {
-            if (string.IsNullOrWhiteSpace(folderName))
-                throw new ArgumentException("Folder name cannot be empty.");
-
-            if (folderName.Contains('/'))
-                throw new ArgumentException("Folder name cannot contain '/'.");
-
             string fullPath = string.IsNullOrWhiteSpace(parentPath)
                 ? folderName
                 : $"{parentPath}/{folderName}";
 
-            // Check cache first.
-            if (folderCache.TryGetValue(fullPath, out var cachedFolder))
-            {
-                _folderTrackingService.RecordFolderExisted(folderName, fullPath, cachedFolder.Id, cachedFolder.WebUrl);
-                return cachedFolder;
-            }
-
-            DriveItem parentFolder;
-
-            // Get parent folder from cache or SharePoint.
-            if (string.IsNullOrWhiteSpace(parentPath))
-            {
-                parentFolder = await _graphServiceClient
-                    .Drives[driveId]
-                    .Root
-                    .GetAsync()
-                    ?? throw new InvalidOperationException(
-                        "Unable to retrieve SharePoint root folder.");
-            }
-            else
-            {
-                parentFolder = await GetFolderByPathAsync(
-                    driveId,
-                    parentPath,
-                    folderCache);
-            }
-
-            var newFolder = new DriveItem
-            {
-                Name = folderName,
-                Folder = new Folder(),
-                AdditionalData = new Dictionary<string, object>
-                {
-                    ["@microsoft.graph.conflictBehavior"] = "fail"
-                }
-            };
-
-            DriveItem? result;
-
             try
             {
-                // Create folder using parent folder ID.
-                result = await _graphServiceClient
-                    .Drives[driveId]
-                    .Items[parentFolder.Id]
-                    .Children
-                    .PostAsync(newFolder);
+                if (string.IsNullOrWhiteSpace(folderName))
+                    throw new ArgumentException("Folder name cannot be empty.");
 
-                _folderTrackingService.RecordFolderCreated(folderName, fullPath, result?.Id, result?.WebUrl);
-            }
-            catch (Microsoft.Kiota.Abstractions.ApiException ex) when (ex.ResponseStatusCode == 409)
-            {
-                // Folder already exists.
-                result = await _graphServiceClient  
-                    .Drives[driveId]
-                    .Root
-                    .ItemWithPath(fullPath)
-                    .GetAsync();
+                if (folderName.Contains('/'))
+                    throw new ArgumentException("Folder name cannot contain '/'.");
 
-                _folderTrackingService.RecordFolderExisted(folderName, fullPath, result?.Id, result?.WebUrl);
+                if (folderCache.TryGetValue(fullPath, out var cachedFolder))
+                {
+                    _folderTrackingService.RecordFolderExisted(folderName, fullPath, cachedFolder.Id, cachedFolder.WebUrl);
+                    return cachedFolder;
+                }
+
+                DriveItem parentFolder;
+                if (string.IsNullOrWhiteSpace(parentPath))
+                {
+                    parentFolder = await _graphServiceClient
+                        .Drives[driveId]
+                        .Root
+                        .GetAsync()
+                        ?? throw new InvalidOperationException(
+                            "Unable to retrieve SharePoint root folder.");
+                }
+                else
+                {
+                    parentFolder = await GetFolderByPathAsync(driveId, parentPath, folderCache);
+                }
+
+                var newFolder = new DriveItem
+                {
+                    Name = folderName,
+                    Folder = new Folder(),
+                    AdditionalData = new Dictionary<string, object>
+                    {
+                        ["@microsoft.graph.conflictBehavior"] = "fail"
+                    }
+                };
+
+                DriveItem? result;
+                bool existed = false;
+                try
+                {
+                    result = await _graphServiceClient
+                        .Drives[driveId]
+                        .Items[parentFolder.Id]
+                        .Children
+                        .PostAsync(newFolder);
+                }
+                catch (Microsoft.Kiota.Abstractions.ApiException ex) when (ex.ResponseStatusCode == 409)
+                {
+                    existed = true;
+                    result = await _graphServiceClient
+                        .Drives[driveId]
+                        .Root
+                        .ItemWithPath(fullPath)
+                        .GetAsync();
+                }
+
+                if (result == null)
+                    throw new InvalidOperationException($"Failed to create or retrieve folder: {fullPath}");
+
+                if (existed)
+                    _folderTrackingService.RecordFolderExisted(folderName, fullPath, result.Id, result.WebUrl);
+                else
+                    _folderTrackingService.RecordFolderCreated(folderName, fullPath, result.Id, result.WebUrl);
+
+                folderCache[fullPath] = result;
+                return result;
             }
             catch (Exception ex)
             {
                 _folderTrackingService.RecordFolderFailed(folderName, fullPath, ex.Message);
                 throw;
             }
-
-            if (result == null)
-            {
-                _folderTrackingService.RecordFolderFailed(folderName, fullPath, "Failed to create or retrieve folder");
-                throw new InvalidOperationException(
-                    $"Failed to create or retrieve folder: {fullPath}");
-            }
-
-            folderCache[fullPath] = result;
-
-            return result;
         }
 
         private async Task<DriveItem> GetFolderByPathAsync(
@@ -400,8 +385,6 @@ namespace AEPW.Application.Services.Sharepoint
 
                 _latestFolderTracking = _folderTrackingService.CompleteTracking();
                 
-                await _trackingPublisher.PublishFolderSummaryAsync(_latestFolderTracking);
-
                 return quarterFolder.WebUrl
                     ?? throw new InvalidOperationException(
                         "Quarter folder URL was not returned.");
@@ -459,8 +442,6 @@ namespace AEPW.Application.Services.Sharepoint
 
                 _latestFolderTracking = _folderTrackingService.CompleteTracking();
                 
-                await _trackingPublisher.PublishFolderSummaryAsync(_latestFolderTracking);
-
                 return quarterFolder.WebUrl
                     ?? throw new InvalidOperationException(
                         "Quarter folder URL was not returned.");
@@ -617,6 +598,9 @@ namespace AEPW.Application.Services.Sharepoint
             if (string.IsNullOrWhiteSpace(recordType))
                 throw new ArgumentException("RecordType is required.");
 
+            if (project.ImpactMasterId <= 0)
+                throw new ArgumentException("ImpactMasterId is required.");
+
             //string projectPin = string.Equals(recordType, "corporate", StringComparison.OrdinalIgnoreCase) 
             //    ? project.Title 
             //    : project.ProjectPin;
@@ -628,7 +612,9 @@ namespace AEPW.Application.Services.Sharepoint
                 Console.WriteLine("Corporate found:" + project.ImpactMasterId);
             }
 
-            _folderTrackingService.StartTracking(projectFolderName, project.Quarter, recordType);
+            _folderTrackingService.StartTracking(
+                string.IsNullOrWhiteSpace(project.ProjectPin) ? null : project.ProjectPin,
+                project.Quarter, recordType);
             _latestFolderTracking = null;
 
             try
@@ -735,24 +721,26 @@ namespace AEPW.Application.Services.Sharepoint
                     }
                 }
 
-                _folderTrackingService.GetCurrentTracking().Summary.QuarterSubfolders =
-                    await GetQuarterSubfoldersAsync(
-                        _graphServiceClient, documentLibrary.Id, quarterFolder.Id, topicParentPath);
-
-                _latestFolderTracking = _folderTrackingService.CompleteTracking();
-                
-                await _trackingPublisher.PublishFolderSummaryAsync(_latestFolderTracking);
-
-                return quarterFolder.WebUrl
+                string quarterUrl = quarterFolder.WebUrl
                     ?? throw new InvalidOperationException(
                         "Quarter folder URL was not returned.");
+
+                _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                await _folderTrackingRepository.SaveSummaryAsync(project.ImpactMasterId, _latestFolderTracking);
+                return quarterUrl;
             }
-            finally
+            catch (Exception ex) when (_latestFolderTracking == null)
             {
-                if (_latestFolderTracking == null)
+                _latestFolderTracking = _folderTrackingService.CompleteTracking(ex.Message);
+                try
                 {
-                    _latestFolderTracking = _folderTrackingService.CompleteTracking();
+                    await _folderTrackingRepository.SaveSummaryAsync(project.ImpactMasterId, _latestFolderTracking);
                 }
+                catch (Exception saveException)
+                {
+                    throw new AggregateException("Folder creation failed and its summary could not be saved.", ex, saveException);
+                }
+                throw;
             }
         }
 

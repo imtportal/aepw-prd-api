@@ -17,6 +17,9 @@ public sealed class EvidenceReviewResponseDto
 
     /// <summary>Stub - no per-rule validation engine exists yet.</summary>
     public List<object> ValidationData { get; set; } = [];
+
+    public string AiNoticeTitle { get; set; }
+    public string AiNoticeMessage { get; set; }
 }
 
 public sealed class EvidenceReviewHeaderDto

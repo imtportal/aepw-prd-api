@@ -73,7 +73,11 @@ public sealed class EvidenceReviewRepository : BaseRepository, IEvidenceReviewRe
             ProjectTitle = reader.IsDBNull(reader.GetOrdinal("ProjectTitle")) ? null : reader.GetStringSafe("ProjectTitle"),
             MetricCode = reader.IsDBNull(reader.GetOrdinal("MetricCode")) ? null : reader.GetStringSafe("MetricCode"),
             EvidenceTypeCode = reader.IsDBNull(reader.GetOrdinal("EvidenceTypeCode")) ? null : reader.GetStringSafe("EvidenceTypeCode"),
-            EvidenceTypeDescription = reader.IsDBNull(reader.GetOrdinal("EvidenceTypeDescription")) ? null : reader.GetStringSafe("EvidenceTypeDescription")
+            EvidenceTypeDescription = reader.IsDBNull(reader.GetOrdinal("EvidenceTypeDescription")) ? null : reader.GetStringSafe("EvidenceTypeDescription"),
+
+
+            AiNoticeTitle = reader.GetString("AiNoticeTitle"),
+            AiNoticeMessage = reader.GetString("AiNoticeMessage"),
         };
 
         // Result set 2: scalar field values (defined fields LEFT JOINed to extracted values).

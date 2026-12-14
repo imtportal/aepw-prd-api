@@ -29,6 +29,9 @@ public sealed class EvidenceReviewData
     public IReadOnlyList<EvidenceReviewFieldRow> ScalarFields { get; set; } = [];
     public IReadOnlyList<EvidenceReviewLineItemRow> LineItems { get; set; } = [];
     public string? RawJson { get; set; }
+
+    public string? AiNoticeTitle { get; set; }
+    public string? AiNoticeMessage { get; set; }
 }
 
 /// <summary>One defined scalar EvidenceField, left-joined to its extracted value (if any).</summary>

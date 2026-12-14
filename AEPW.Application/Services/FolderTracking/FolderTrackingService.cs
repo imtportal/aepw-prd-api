@@ -13,7 +13,7 @@ namespace AEPW.Application.Services.FolderTracking
         private FolderCreationTrackingDto? _currentTracking;
         private Stopwatch? _operationStopwatch;
 
-        public void StartTracking(string projectPin, string quarter, string recordType)
+        public void StartTracking(string? projectPin, string quarter, string recordType)
         {
             _currentTracking = new FolderCreationTrackingDto
             {
@@ -98,7 +98,7 @@ namespace AEPW.Application.Services.FolderTracking
             _currentTracking.Summary.Failed++;
         }
 
-        public FolderCreationTrackingDto CompleteTracking()
+        public FolderCreationTrackingDto CompleteTracking(string? errorMessage = null)
         {
             if (_currentTracking == null)
                 throw new InvalidOperationException("No tracking in progress.");
@@ -112,7 +112,12 @@ namespace AEPW.Application.Services.FolderTracking
             }
 
             // Determine overall status
-            if (_currentTracking.Summary.Failed > 0)
+            if (errorMessage != null)
+            {
+                _currentTracking.Summary.Status = "failed";
+                _currentTracking.Summary.ErrorMessage = errorMessage;
+            }
+            else if (_currentTracking.Summary.Failed > 0)
             {
                 _currentTracking.Summary.Status = "completed_with_errors";
                 _currentTracking.Summary.ErrorMessage = 

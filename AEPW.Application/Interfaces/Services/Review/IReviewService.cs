@@ -19,7 +19,7 @@ namespace AEPW.Application.Interfaces.Services.Review
         Task<IReadOnlyList<ReviewDto>> GetReviewById(long reviewId, string sourcePage, long userId, int? stage);
         Task<ApiResponse<Int64>> SaveRiskAdjustmentAction(Int64 reviewId, List<MetricRiskResponseJSON> metricRiskResponseJSON, int userId);
         Task<byte[]> GenerateReviewExcelAsync(Int64 reviewId);
-        Task GenerateExcelAndSendNotification(List<NewReviewsDto> reviews, long userId);
+        Task GenerateExcelAndSendNotification(List<NewReviewsDto> reviews, long userId, bool isForAutoBulkLaunchLogicApp = false);
         Task<List<ReviewExcelUploadDto>> GetReviewExcelUploads(Int64 reviewId);
         Task<string> DownloadFileAsync(string fileName, string accessToken);
         Task<List<ReviewCommentDto>> AddReviewComments(List<AddReviewCommentDto> reqBody);
@@ -66,7 +66,7 @@ namespace AEPW.Application.Interfaces.Services.Review
         Task<List<ApiResponse<long?>>> UpdateValorisationTypeForMetric(long reviewId, string metricCode, int valorisationTypeId);
 
         Task<List<ApiResponse<int?>>> UpdateReportedLimitAcknowledgedBy(long reviewId, string metricCode, long userId, long? metricId);
-        public void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId);
+        public void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId, bool isForAutoBulkLaunchLogicApp = false);
         Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId);
         Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId);
         Task<IReadOnlyList<ReviewEvidenceStatusDto>> GetReviewEvidenceStatusesAsync(

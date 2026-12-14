@@ -11,7 +11,7 @@ namespace AEPW.Application.Interfaces.Services.FolderTracking
         /// <summary>
         /// Starts tracking a new folder creation operation
         /// </summary>
-        void StartTracking(string projectPin, string quarter, string recordType);
+        void StartTracking(string? projectPin, string quarter, string recordType);
 
         /// <summary>
         /// Records a successful folder operation
@@ -31,7 +31,7 @@ namespace AEPW.Application.Interfaces.Services.FolderTracking
         /// <summary>
         /// Completes the tracking and returns the summary
         /// </summary>
-        FolderCreationTrackingDto CompleteTracking();
+        FolderCreationTrackingDto CompleteTracking(string? errorMessage = null);
 
         /// <summary>
         /// Gets the current tracking data without completing

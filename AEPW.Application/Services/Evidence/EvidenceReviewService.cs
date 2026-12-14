@@ -67,6 +67,9 @@ public sealed class EvidenceReviewService : IEvidenceReviewService
 
         var response = new EvidenceReviewResponseDto
         {
+            AiNoticeTitle = data.AiNoticeTitle,
+            AiNoticeMessage = data.AiNoticeMessage,
+
             HeaderData = new EvidenceReviewHeaderDto
             {
                 SubmissionId = data.EvidenceId.ToString(),

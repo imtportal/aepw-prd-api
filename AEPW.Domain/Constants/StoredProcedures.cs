@@ -2,6 +2,10 @@ namespace AEPW.Domain.Constants;
 
 public static class StoredProcedures
 {
+  public static class FolderTracking
+  {
+    public const string SaveSummary = "dbo.uspSharePointFolderCreationSummarySave";
+  }
   public static class Logging
   {
     public const string InsertExceptionLog = "dbo.uspExceptionLogInsert";

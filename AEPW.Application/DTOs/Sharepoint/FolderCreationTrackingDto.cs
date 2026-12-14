@@ -8,7 +8,7 @@ namespace AEPW.Application.DTOs.Sharepoint
     /// </summary>
     public sealed class FolderCreationTrackingDto
     {
-        public string ProjectPin { get; set; } = default!;
+        public string? ProjectPin { get; set; }
         public string Quarter { get; set; } = default!;
         public string RecordType { get; set; } = default!;
         public DateTime TrackingStartTime { get; set; }
@@ -30,7 +30,7 @@ namespace AEPW.Application.DTOs.Sharepoint
         public string Status { get; set; } = "pending"; // pending, in_progress, completed, failed
         public string? ErrorMessage { get; set; }
         /// <summary>
-        /// Immediate quarter subfolders present in SharePoint when the summary is published.
+        /// Immediate quarter subfolders captured during preliminary folder creation.
         /// Excludes files and deeper descendants; Operations tracks folder creation attempts.
         /// </summary>
         public List<QuarterSubfolderDto> QuarterSubfolders { get; set; } = new();

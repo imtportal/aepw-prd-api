@@ -323,7 +323,7 @@ namespace AEPW.API.Controllers
                 return BadRequest("Invalid UserId");
             }
 
-            await _reviewService.GenerateExcelAndSendNotification(newReviews, (long)userId);
+            await _reviewService.GenerateExcelAndSendNotification(newReviews, (long)userId, true);
 
             return Ok(ApiResponse<bool>.Ok(true, "Message"));
         }
@@ -942,5 +942,31 @@ namespace AEPW.API.Controllers
 
         }
 
+        [AllowAnonymous]
+        [HttpPost("SendEmailForBulkLaunchReviewsForLogicApp")]
+        public async Task<IActionResult> SendEmailForBulkLaunchReviewsForLogicApp([FromBody] List<long> reqBody)
+        {
+            string impactIdsStr = "";
+            foreach (long impactId in reqBody)
+            {
+                if (impactIdsStr != "")
+                {
+                    impactIdsStr += ", ";
+                }
+
+                impactIdsStr += impactId.ToString().Trim();
+            }
+            
+            if (reqBody.Count > 0)
+            {
+                NotificationMessageDto emailInput = new NotificationMessageDto()
+                {
+                    ReviewIds = impactIdsStr,
+                    NotificationType = "FolderCreationSummary"
+                };
+                _serviceBusService.PublishNotificationAsync(emailInput);
+            }
+            return Ok();
+        }
     }
 }

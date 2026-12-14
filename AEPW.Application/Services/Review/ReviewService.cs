@@ -111,7 +111,7 @@ namespace AEPW.Application.Services.Review
             return await _reviewRepository.GetReviewStages();
         }
 
-        public async Task GenerateExcelAndSendNotification(List<NewReviewsDto> reviews, long userId)
+        public async Task GenerateExcelAndSendNotification(List<NewReviewsDto> reviews, long userId, bool isForAutoBulkLaunchLogicApp = false)
         {
             List<NewReviewsDto> corpReviews = new List<NewReviewsDto>();
             //throw new Exception();
@@ -258,7 +258,7 @@ namespace AEPW.Application.Services.Review
 
 
             // for project
-            CreateMetricFoldersInSharepoint(reviews, userId);
+            CreateMetricFoldersInSharepoint(reviews, userId, isForAutoBulkLaunchLogicApp);
             // for corporate
             //CreateMetricFoldersInSharepoint(corpReviews, userId);
 
@@ -267,15 +267,22 @@ namespace AEPW.Application.Services.Review
         }
 
 
-        public async void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId)
+        public async void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId, bool isForAutoBulkLaunchLogicApp = false)
         {
 
+            string reviewIdsStr = "";
             foreach (NewReviewsDto review in reviews)
             {
+                if (reviewIdsStr != "")
+                {
+                    reviewIdsStr += ", ";
+                }
+
+                reviewIdsStr += review.ImpactMasterId.ToString().Trim();
+                
                 SharepointHierarchyFolderCreationDto folderParam = await _reviewRepository.GetTopicWiseMetricsForReview(review.ReviewId);
                 await _sharepointService.CreateLaunchFoldersInSharepoint(folderParam, review.RecordType.ToLower());
-
-
+                
                 //if (!String.IsNullOrEmpty(dataCollectionUrl))
                 //{
                 //    dataCollectionList.Add(new ReviewDataCollectionUrlUpdateDto()
@@ -284,7 +291,17 @@ namespace AEPW.Application.Services.Review
                 //        DataCollectionUrl = dataCollectionUrl
                 //    });
                 //}
+            }
+            
+            if (reviews.Count > 0 && isForAutoBulkLaunchLogicApp)
+            {
+                NotificationMessageDto emailInput = new NotificationMessageDto()
+                {
+                    ReviewIds = reviewIdsStr,
+                    NotificationType = "FolderCreationSummary"
+                };
 
+                await _serviceBusService.PublishNotificationAsync(emailInput);
             }
 
             //await _reviewRepository.SaveDataCollectionUrls(dataCollectionList, userId);
