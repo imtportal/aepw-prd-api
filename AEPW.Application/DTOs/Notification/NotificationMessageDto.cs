@@ -18,7 +18,8 @@ namespace AEPW.Application.DTOs.Notification
 
         public long? NewAssigneeId { get; set; }
         public long ReassignedByUserId { get; set; }
-
+        public string? RecalledByEmail { get; set; }
+        public string? RecalledBy { get; set; }
         /// <summary>
         /// SharePoint folder creation tracking data in JSON format
         /// </summary>

@@ -991,15 +991,25 @@ namespace AEPW.Application.Services.Review
             return await _reviewRepository.UpdateReportedLimitAcknowledgedBy(reviewId, metricCode, userId, metricId);
         }
 
-        public async Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId)
+        public async Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId, string? recalledByEmail = null, string? recalledBy = null)
         {
-            var result = await _reviewRepository.GetCurrentMetricStages(reviewIds, stageId, metricId);
+            List<Dictionary<string, object?>> result = await _reviewRepository.GetCurrentMetricStages(reviewIds, stageId, metricId);
+
+            foreach(Dictionary<string, object?> element in result)
+            {
+                element.Add("RecalledBy", recalledBy);
+                element.Add("RecalledByEmail", recalledByEmail);
+            }
+            //result.Add("RecalledBy", recalledBy);
+            //result.Add("RecalledByEmail", recalledByEmail);
 
             var notification = new NotificationMessageDto
             {
                 NotificationType = "RECALL",
                 ReviewIds = string.Join(",", reviewIds),
-                ReviewMetrics = JsonSerializer.Serialize(result)
+                ReviewMetrics = JsonSerializer.Serialize(result),
+                RecalledByEmail = recalledByEmail,
+                RecalledBy = recalledBy
             };
 
             // Convert the JSON string to JsonElement for the final payload
@@ -1012,7 +1022,10 @@ namespace AEPW.Application.Services.Review
                 notification.StageCode,
                 notification.MetricCode,
                 notification.OldAssigneeId,
-                notification.NewAssigneeId
+                notification.NewAssigneeId,
+                notification.ReassignedByUserId,
+                notification.RecalledByEmail,
+                notification.RecalledBy
             });
 
             await Task.Delay(TimeSpan.FromSeconds(4));

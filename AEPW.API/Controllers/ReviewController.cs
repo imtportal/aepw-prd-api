@@ -900,7 +900,9 @@ namespace AEPW.API.Controllers
         public async Task<IActionResult> ReviewGetCurrentMetricStages(
             [FromQuery(Name = "ReviewIds")] string? reviewIds,
             [FromQuery(Name = "StageId")] int? stageId,
-            [FromQuery(Name = "MetricId")] long? metricId)
+            [FromQuery(Name = "MetricId")] long? metricId,
+            [FromQuery(Name = "RecalledByEmail")] string? recalledByEmail,
+            [FromQuery(Name = "RecalledBy")] string? recalledBy)
         {
             if (string.IsNullOrWhiteSpace(reviewIds))
             {
@@ -917,7 +919,7 @@ namespace AEPW.API.Controllers
                 ids.Add(id);
             }
 
-            var result = await _reviewService.GetCurrentMetricStages(ids, stageId, metricId);
+            var result = await _reviewService.GetCurrentMetricStages(ids, stageId, metricId, recalledByEmail, recalledBy);
             return Ok(ApiResponse<List<Dictionary<string, object?>>>.Ok(result));
         }
 

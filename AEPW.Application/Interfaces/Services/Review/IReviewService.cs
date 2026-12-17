@@ -67,7 +67,7 @@ namespace AEPW.Application.Interfaces.Services.Review
 
         Task<List<ApiResponse<int?>>> UpdateReportedLimitAcknowledgedBy(long reviewId, string metricCode, long userId, long? metricId);
         public void CreateMetricFoldersInSharepoint(List<NewReviewsDto> reviews, long userId, bool isForAutoBulkLaunchLogicApp = false);
-        Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId);
+        Task<List<Dictionary<string, object?>>> GetCurrentMetricStages(List<long> reviewIds, int? stageId, long? metricId, string? recalledByEmail = null, string? recalledBy = null);
         Task<List<ZeroRawValueBaselineCheckDTO>> CheckZeroRawValueBaseline(long reviewId);
         Task<IReadOnlyList<ReviewEvidenceStatusDto>> GetReviewEvidenceStatusesAsync(
             long reviewId,
